@@ -174,7 +174,7 @@ dialog .ft{position:sticky;bottom:0;background:var(--card);padding:12px 16px;bor
         <h3 data-t="routing">Routing &amp; resilience</h3>
         <div class="two">
           <div><label data-t="maxHops">Max upstream attempts per request</label><input type="number" id="sMaxHops" min="1" /></div>
-          <div><label data-t="timeout">Upstream timeout (ms)</label><input type="number" id="sTimeout" /></div>
+          <div><label data-t="timeout">Upstream timeout (ms, 0 = none)</label><input type="number" id="sTimeout" /></div>
           <div><label data-t="cooldownBase">Key cooldown base (ms)</label><input type="number" id="sCdBase" /></div>
           <div><label data-t="cooldownMax">Key cooldown max (ms)</label><input type="number" id="sCdMax" /></div>
           <div><label data-t="cbThreshold">Circuit: failures to open</label><input type="number" id="sCbThr" /></div>
@@ -227,7 +227,7 @@ const I18N = {
     requests:'Requests', errors:'Errors', promptTokens:'Prompt tokens', completionTokens:'Completion tokens', avgLatency:'Avg latency',
     requestsOverTime:'Requests over time', tokensOverTime:'Tokens over time', byModel:'By model', byProvider:'By provider', byKey:'By client key',
     addProvider:'+ Add provider', priorityHint:'Lower priority number = tried first.', editProvider:'Edit provider', newProvider:'New provider',
-    name:'Name', type:'Type', baseUrl:'Base URL', priority:'Priority', weight:'Weight', enabled:'Enabled', timeoutMs:'Timeout (ms)',
+    name:'Name', type:'Type', baseUrl:'Base URL', priority:'Priority', weight:'Weight', enabled:'Enabled', timeoutMs:'Timeout (ms, 0 = none)',
     allowUnlisted:'Accept model names not listed below (relays)', keys:'Upstream API keys', addKeys:'Add keys (one per line)',
     models:'Models', modelId:'Model ID', fetchModels:'Fetch from upstream', addModel:'+ Model', pickModels:'Select models to add',
     addSelected:'Add selected', selectAll:'All', selectNone:'None', save:'Save', cancel:'Cancel', delete:'Delete', edit:'Edit', clear:'Clear',
@@ -240,7 +240,7 @@ const I18N = {
     circuits:'Circuit breakers', cooldowns:'Key cooldowns', latency:'Latency', healthHint:'Live state of this instance (isolate / process).', none:'Nothing to show — all healthy.',
     target:'Target', state:'State', failures:'Failures', remaining:'Remaining', lastError:'Last error', key:'Key', ewma:'EWMA', successes:'Successes',
     model:'Model', stream:'Stream', systemPrompt:'System prompt', message:'Message', send:'Send', stop:'Stop',
-    routing:'Routing & resilience', maxHops:'Max upstream attempts per request', timeout:'Upstream timeout (ms)', cooldownBase:'Key cooldown base (ms)', cooldownMax:'Key cooldown max (ms)',
+    routing:'Routing & resilience', maxHops:'Max upstream attempts per request', timeout:'Upstream timeout (ms, 0 = none)', cooldownBase:'Key cooldown base (ms)', cooldownMax:'Key cooldown max (ms)',
     cbThreshold:'Circuit: failures to open', cbOpen:'Circuit: open duration (ms)', defaultMaxTokens:'Default max_tokens (Anthropic)', retention:'Usage retention (days)',
     persistHealth:'Persist circuit/cooldown state to storage (≤ 1 write/min)', cors:'CORS allowed origins (comma separated, * = any)', corsEnv:'Overridden by CORS_ORIGINS env: ',
     alerts:'Alerts', evKey:'Key failure', evCb:'Circuit open', evQuota:'Quota exceeded', testAlert:'Send test alert', alertSent:'Test alert sent',
@@ -255,7 +255,7 @@ const I18N = {
     requests:'請求數', errors:'錯誤數', promptTokens:'輸入 Token', completionTokens:'輸出 Token', avgLatency:'平均延遲',
     requestsOverTime:'請求趨勢', tokensOverTime:'Token 趨勢', byModel:'依模型', byProvider:'依供應商', byKey:'依客戶端金鑰',
     addProvider:'+ 新增供應商', priorityHint:'優先級數字越小越先嘗試。', editProvider:'編輯供應商', newProvider:'新增供應商',
-    name:'名稱', type:'類型', baseUrl:'Base URL', priority:'優先級', weight:'權重', enabled:'啟用', timeoutMs:'逾時(毫秒)',
+    name:'名稱', type:'類型', baseUrl:'Base URL', priority:'優先級', weight:'權重', enabled:'啟用', timeoutMs:'逾時(毫秒,0 = 不限)',
     allowUnlisted:'接受未列出的模型名稱(中轉站適用)', keys:'上游 API 金鑰', addKeys:'新增金鑰(每行一把)',
     models:'模型', modelId:'模型 ID', fetchModels:'從上游取得', addModel:'+ 模型', pickModels:'選擇要加入的模型',
     addSelected:'加入所選', selectAll:'全選', selectNone:'全不選', save:'儲存', cancel:'取消', delete:'刪除', edit:'編輯', clear:'清除',
@@ -268,7 +268,7 @@ const I18N = {
     circuits:'熔斷器', cooldowns:'金鑰冷卻', latency:'延遲', healthHint:'此執行個體(isolate/程序)的即時狀態。', none:'沒有資料 — 一切正常。',
     target:'目標', state:'狀態', failures:'失敗次數', remaining:'剩餘時間', lastError:'最後錯誤', key:'金鑰', ewma:'EWMA', successes:'成功次數',
     model:'模型', stream:'串流', systemPrompt:'系統提示詞', message:'訊息', send:'送出', stop:'停止',
-    routing:'路由與高可用', maxHops:'每個請求最多嘗試上游次數', timeout:'上游逾時(毫秒)', cooldownBase:'金鑰冷卻基準(毫秒)', cooldownMax:'金鑰冷卻上限(毫秒)',
+    routing:'路由與高可用', maxHops:'每個請求最多嘗試上游次數', timeout:'上游逾時(毫秒,0 = 不限)', cooldownBase:'金鑰冷卻基準(毫秒)', cooldownMax:'金鑰冷卻上限(毫秒)',
     cbThreshold:'熔斷:連續失敗幾次開啟', cbOpen:'熔斷:開啟時長(毫秒)', defaultMaxTokens:'預設 max_tokens(Anthropic)', retention:'用量保留天數',
     persistHealth:'將熔斷/冷卻狀態寫入儲存(每分鐘最多 1 次)', cors:'CORS 允許來源(逗號分隔,* = 全部)', corsEnv:'已被環境變數 CORS_ORIGINS 覆寫:',
     alerts:'告警通知', evKey:'金鑰失效', evCb:'熔斷開啟', evQuota:'超過配額', testAlert:'發送測試告警', alertSent:'已發送測試告警',
@@ -433,7 +433,7 @@ function editProvider(p) {
     <div class="two">
       <div><label>${t('priority')}</label><input id="pPri" type="number" value="${p.priority}" /></div>
       <div><label>${t('weight')}</label><input id="pW" type="number" value="${p.weight ?? 1}" min="0" /></div>
-      <div><label>${t('timeoutMs')}</label><input id="pTo" type="number" value="${p.timeoutMs ?? ''}" placeholder="120000" /></div>
+      <div><label>${t('timeoutMs')}</label><input id="pTo" type="number" value="${p.timeoutMs ?? ''}" placeholder="0" /></div>
       <div><label>&nbsp;</label><label class="chk"><input type="checkbox" id="pEn" ${p.enabled ? 'checked' : ''} /> ${t('enabled')}</label></div>
     </div>
     <label class="chk"><input type="checkbox" id="pUnl" ${p.allowUnlistedModels ? 'checked' : ''} /> ${t('allowUnlisted')}</label>
@@ -474,7 +474,7 @@ function editProvider(p) {
 async function saveProvider(p) {
   const body = {
     name: $('#pName').value.trim(), type: $('#pType').value, baseUrl: $('#pBase').value.trim(), priority: Number($('#pPri').value || 0),
-    weight: Number($('#pW').value || 1), timeoutMs: $('#pTo').value ? Number($('#pTo').value) : undefined, enabled: $('#pEn').checked, allowUnlistedModels: $('#pUnl').checked,
+    weight: Number($('#pW').value || 1), timeoutMs: Number($('#pTo').value || 0), enabled: $('#pEn').checked, allowUnlistedModels: $('#pUnl').checked,
     models: [...document.querySelectorAll('#pModels tbody tr')].map((tr) => ({ id: tr.querySelector('.m-id').value.trim(), priority: tr.querySelector('.m-pri').value === '' ? undefined : Number(tr.querySelector('.m-pri').value), enabled: tr.querySelector('.m-en').checked })).filter((m) => m.id),
     keys: [...document.querySelectorAll('#pKeys tbody tr')].map((tr) => ({ id: tr.dataset.kid, label: tr.querySelector('.k-label').value, weight: Number(tr.querySelector('.k-w').value || 1), enabled: tr.querySelector('.k-en').checked })),
     keysText: $('#pNewKeys').value,

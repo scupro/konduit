@@ -120,7 +120,7 @@ function sanitizeProvider(body: any, existing?: Provider): Provider {
       : (existing?.models ?? []),
     allowUnlistedModels: body.allowUnlistedModels ?? existing?.allowUnlistedModels ?? false,
     headers: body.headers ?? existing?.headers,
-    timeoutMs: body.timeoutMs ? Number(body.timeoutMs) : existing?.timeoutMs,
+    timeoutMs: 'timeoutMs' in body ? (Number(body.timeoutMs) > 0 ? Number(body.timeoutMs) : undefined) : existing?.timeoutMs,
   };
   if (type === 'openai-compatible' && !p.baseUrl) throw new Error('baseUrl is required for openai-compatible providers');
   if (Array.isArray(body.keys)) p.keys = mergeKeys(existing?.keys ?? [], body.keys);

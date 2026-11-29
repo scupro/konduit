@@ -112,7 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   circuitOpenMs: 30_000,
   circuitOpenMaxMs: 10 * 60_000,
   defaultMaxTokens: 8192,
-  upstreamTimeoutMs: 120_000,
+  upstreamTimeoutMs: 0, // 0 = no timeout
   usageRetentionDays: 90,
   persistHealth: false,
   alerts: { events: { keyFailure: true, circuitOpen: true, quota: true } },

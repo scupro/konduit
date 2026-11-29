@@ -197,11 +197,12 @@ export class Gateway {
   }
 
   /**
-   * The timeout bounds the wait for the upstream's response headers (time to first byte).
-   * Once headers arrive the timer is cleared, so a long stream or a slow body is never cut
-   * off mid-response (a cut stream surfaces in clients as a connection error).
+   * No timeout by default (timeoutMs 0 / unset). When one is set it bounds only the wait for
+   * the upstream's response headers; once they arrive the timer is cleared, so a long stream
+   * or a slow body is never cut off mid-response.
    */
-  private async send(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  private async send(url: string, init: RequestInit, timeoutMs: number | undefined): Promise<Response> {
+    if (!timeoutMs || timeoutMs <= 0) return this.fetch(url, init);
     const ac = new AbortController();
     const timer = setTimeout(() => { const e = new Error(`upstream timeout after ${timeoutMs}ms`); e.name = "TimeoutError"; ac.abort(e); }, timeoutMs);
     try {
