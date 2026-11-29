@@ -10,6 +10,12 @@ export function tapSSE(
   body: ReadableStream<Uint8Array>,
   onEvent: (ev: SSEEvent) => void,
   onFinish: (info: { completed: boolean; error?: unknown }) => void,
+  /**
+   * When the upstream stream breaks mid-response, emit this SSE text and close cleanly instead
+   * of erroring the stream. An errored stream reaches the client as a dropped connection
+   * ("network error"); an in-band error event reaches it as a real API error.
+   */
+  errorEvent?: (error: unknown) => string,
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
   const parser = new SSEParser();
@@ -38,7 +44,13 @@ export function tapSSE(
         ctrl.enqueue(value);
       } catch (e) {
         finish(false, e);
-        ctrl.error(e);
+        if (!errorEvent) return ctrl.error(e);
+        try {
+          ctrl.enqueue(new TextEncoder().encode(errorEvent(e)));
+          ctrl.close();
+        } catch {
+          ctrl.error(e);
+        }
       }
     },
     async cancel(reason) {
@@ -94,3 +106,16 @@ export function anthropicUsageCollector() {
     },
   };
 }
+
+const errMessage = (e: unknown): string => {
+  const m = e instanceof Error ? `${e.name === 'Error' ? '' : e.name + ': '}${e.message}` : String(e);
+  return `upstream stream interrupted: ${m}`.slice(0, 500);
+};
+
+/** In-band error for an OpenAI-format stream (what OpenAI itself sends), followed by [DONE]. */
+export const openaiStreamError = (e: unknown): string =>
+  `data: ${JSON.stringify({ error: { message: errMessage(e), type: 'upstream_error', code: 502 } })}\n\ndata: [DONE]\n\n`;
+
+/** In-band error for an Anthropic-format stream (Anthropic's own `event: error`). */
+export const anthropicStreamError = (e: unknown): string =>
+  `event: error\ndata: ${JSON.stringify({ type: 'error', error: { type: 'api_error', message: errMessage(e) } })}\n\n`;

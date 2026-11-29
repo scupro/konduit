@@ -19,7 +19,7 @@ import {
 } from './providers.js';
 import { orderCandidates, resolveModel, runWithFailover, type AttemptResult, type Candidate, type FailoverResult } from './router.js';
 import { anthropicToOpenAIRequest, openaiStreamToAnthropic, openaiToAnthropicResponse } from './convert/anthropic.js';
-import { anthropicUsageCollector, openaiUsageCollector, tapSSE } from './stream.js';
+import { anthropicStreamError, anthropicUsageCollector, openaiStreamError, openaiUsageCollector, tapSSE } from './stream.js';
 import type { ClientKey, GatewaySnapshot, Settings, Usage, UpstreamKey } from './types.js';
 import type { ANRequest, OAChatRequest } from './wire.js';
 import { SSE_HEADERS, hourBucket, isoUTC, jsonResponse, parseRetryAfter, sha256Hex } from './util.js';
@@ -315,7 +315,7 @@ export class Gateway {
       const col = openaiUsageCollector();
       let stream = tapSSE(r.response.body!, col.onEvent, ({ completed }) =>
         this.record(ctx, clientKey, r, body.model, col.usage, completed && !col.error, t0),
-      );
+      openaiStreamError);
       if (!body.stream_options?.include_usage) stream = rewriteOpenAIStream(stream, { model: body.model, includeUsage: false });
       return new Response(stream, { status: 200, headers: { ...SSE_HEADERS, ...headers } });
     }
@@ -381,7 +381,7 @@ export class Gateway {
       const col = anthropicUsageCollector();
       const stream = tapSSE(r.response.body!, col.onEvent, ({ completed }) =>
         this.record(ctx, clientKey, r, body.model, col.usage, completed && !col.error, t0),
-      );
+      anthropicStreamError);
       return new Response(stream, { status: 200, headers: { ...SSE_HEADERS, ...headers } });
     }
     const data = (await r.response.json()) as any;

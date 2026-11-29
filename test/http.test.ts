@@ -146,6 +146,33 @@ describe('/v1/chat/completions', () => {
     expect(parseSSE(text).filter((e) => e.data !== '[DONE]').map((e) => e.data.choices[0].delta.content).join('')).toBe('abc');
   });
 
+  it('a stream that breaks mid-response ends with an in-band API error, not a dropped connection', async () => {
+    const first = sse([{ id: 'x', object: 'chat.completion.chunk', model: 'up', choices: [{ index: 0, delta: { role: 'assistant', content: 'par' }, finish_reason: null }] }]);
+    const broken = () => {
+      let sent = false;
+      const stream = new ReadableStream({
+        pull(ctrl) {
+          if (!sent) { sent = true; ctrl.enqueue(new TextEncoder().encode(first)); return; }
+          ctrl.error(Object.assign(new Error('connection reset by upstream'), { name: 'TypeError' }));
+        },
+      });
+      return new Response(stream, { headers: { 'content-type': 'text/event-stream' } });
+    };
+    const s = await setup([provider({ id: 'a' })], { 'a.test': broken as any });
+    const r = await s.req('/v1/chat/completions', { json: { model: 'gpt-x', stream: true, messages: [{ role: 'user', content: 'hi' }] } });
+    const evs = parseSSE(await r.text()); // must not throw
+    const err = evs.find((e) => e.data !== '[DONE]' && e.data.error);
+    expect(err?.data.error).toMatchObject({ type: 'upstream_error', code: 502 });
+    expect(err?.data.error.message).toContain('connection reset by upstream');
+    expect(evs.at(-1)?.data).toBe('[DONE]');
+
+    const r2 = await s.req('/v1/messages', { json: { model: 'gpt-x', max_tokens: 50, stream: true, messages: [{ role: 'user', content: 'hi' }] } });
+    const evs2 = parseSSE(await r2.text());
+    expect(evs2.at(-1)).toMatchObject({ event: 'error', data: { type: 'error', error: { type: 'api_error' } } });
+    await flush(s);
+    expect((await s.admin('/usage?hours=1')).total).toMatchObject({ requests: 2, errors: 2 });
+  });
+
   it('routes to Anthropic with conversion (non-stream + stream)', async () => {
     const anth = provider({ id: 'claude', type: 'anthropic', baseUrl: 'https://anthropic.test', models: [{ id: 'claude-x', enabled: true }] });
     const s = await setup([anth], {
