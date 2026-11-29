@@ -1,0 +1,5 @@
+[build]
+  command = "npm run build:netlify"
+  publish = "public"
+
+# The edge function declares its own path ("/*") in its config export.

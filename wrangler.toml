@@ -1,0 +1,21 @@
+# Cloudflare Workers config for Konduit.
+name = "konduit"
+main = "src/targets/cloudflare.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Set ADMIN_TOKEN as a secret:  npx wrangler secret put ADMIN_TOKEN
+[vars]
+# CORS_ORIGINS = "*"
+# D1_AUTO_MIGRATE = "true"
+
+# Primary store. Create it with:  npx wrangler d1 create konduit-db
+# then paste the printed database_id below (the Deploy button provisions it for you).
+[[d1_databases]]
+binding = "DB"
+database_name = "konduit-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true

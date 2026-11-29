@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Konduit</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 8v16M9 16l9-8M9 16l9 8M20 16h4' stroke='white' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#16181d;--muted:#667085;--line:#e4e7ec;--accent:#0f766e;--accent2:#14b8a6;--danger:#d92d20;--warn:#dc6803;--ok:#079455;--radius:12px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#8b949e;--line:#30363d;--accent:#2dd4bf;--accent2:#14b8a6}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+header .brand{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+header .brand i{width:22px;height:22px;border-radius:6px;background:var(--accent);display:inline-block}
+header .sp{flex:1}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);scrollbar-width:none}
+nav button{border:0;background:none;color:var(--muted);padding:8px 12px;border-radius:8px;font-weight:600;white-space:nowrap;cursor:pointer}
+nav button.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:15px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.stat b{display:block;font-size:22px}
+.stat span{color:var(--muted);font-size:12px}
+button.btn,.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:8px 10px;font:inherit}
+textarea{font-family:var(--mono);font-size:12px;min-height:80px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+label.chk{display:flex;align-items:center;gap:6px;color:var(--text);font-size:13px}
+label.chk input{width:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;font-weight:600}
+.tbl{overflow-x:auto}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--line);color:var(--muted)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.pill.bad{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+.hidden{display:none!important}
+#login{max-width:360px;margin:12vh auto;padding:0 16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;max-width:90vw}
+#toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);width:min(760px,96vw);max-height:92vh;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .hd{position:sticky;top:0;background:var(--card);padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;z-index:1}
+dialog .hd h3{margin:0;flex:1;font-size:15px}
+dialog .bd{padding:4px 16px 16px}
+dialog .ft{position:sticky;bottom:0;background:var(--card);padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:640px){.two{grid-template-columns:1fr}main{padding:10px}.card{padding:12px}header{padding:8px 12px}}
+.chart{width:100%;height:180px}
+.chart rect{fill:var(--accent2)}
+.chart rect.err{fill:var(--danger)}
+.chart text{fill:var(--muted);font-size:10px}
+#pgOut{white-space:pre-wrap;font-family:var(--mono);font-size:13px;min-height:160px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+.keyshow{font-family:var(--mono);background:var(--bg);border:1px dashed var(--accent);padding:10px;border-radius:8px;word-break:break-all}
+.models-pick{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <div class="card">
+    <h2 style="margin-top:0" data-t="appName">Konduit</h2>
+    <p class="muted" data-t="loginHint">Enter the admin password (ADMIN_TOKEN).</p>
+    <form id="loginForm">
+      <input type="password" id="pw" autocomplete="current-password" placeholder="ADMIN_TOKEN" required />
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-t="login">Sign in</button><span class="sp"></span><button type="button" class="btn sm langBtn">正體中文</button></div>
+      <p id="loginErr" class="muted" style="color:var(--danger)"></p>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="brand"><i></i><span data-t="appName">Konduit</span></div>
+    <span class="sp"></span>
+    <button class="btn sm langBtn">正體中文</button>
+    <button class="btn sm" id="logout" data-t="logout">Sign out</button>
+  </header>
+  <nav id="tabs">
+    <button data-tab="overview" class="on" data-t="tabOverview">Overview</button>
+    <button data-tab="providers" data-t="tabProviders">Providers</button>
+    <button data-tab="aliases" data-t="tabAliases">Aliases</button>
+    <button data-tab="keys" data-t="tabKeys">Client keys</button>
+    <button data-tab="health" data-t="tabHealth">Health</button>
+    <button data-tab="playground" data-t="tabPlayground">Playground</button>
+    <button data-tab="settings" data-t="tabSettings">Settings</button>
+  </nav>
+  <main>
+    <!-- overview -->
+    <section id="tab-overview">
+      <div class="row" style="margin-bottom:12px">
+        <select id="usageRange" style="width:auto">
+          <option value="24" data-t="last24h">Last 24 hours</option>
+          <option value="168" data-t="last7d">Last 7 days</option>
+          <option value="720" data-t="last30d">Last 30 days</option>
+        </select>
+        <button class="btn sm" id="usageRefresh" data-t="refresh">Refresh</button>
+        <span class="sp"></span><span class="muted mono" id="infoLine"></span>
+      </div>
+      <div class="grid" id="stats"></div>
+      <div class="card" style="margin-top:16px"><h3 data-t="requestsOverTime">Requests over time</h3><svg class="chart" id="chartReq" preserveAspectRatio="none"></svg></div>
+      <div class="card"><h3 data-t="tokensOverTime">Tokens over time</h3><svg class="chart" id="chartTok" preserveAspectRatio="none"></svg></div>
+      <div class="card"><h3 data-t="byModel">By model</h3><div class="tbl" id="byModel"></div></div>
+      <div class="card"><h3 data-t="byProvider">By provider</h3><div class="tbl" id="byProvider"></div></div>
+      <div class="card"><h3 data-t="byKey">By client key</h3><div class="tbl" id="byKey"></div></div>
+    </section>
+
+    <!-- providers -->
+    <section id="tab-providers" class="hidden">
+      <div class="row" style="margin-bottom:12px"><button class="btn primary" id="addProvider" data-t="addProvider">+ Add provider</button><span class="muted" data-t="priorityHint">Lower priority number = tried first.</span></div>
+      <div id="providerList"></div>
+    </section>
+
+    <!-- aliases -->
+    <section id="tab-aliases" class="hidden">
+      <div class="card">
+        <h3 data-t="aliasEdit">Create / edit alias</h3>
+        <p class="muted" data-t="aliasHint">An alias maps one public model name to an ordered list of targets. Each target is providerId:model (or another alias). The first healthy target wins; the rest are failover.</p>
+        <div class="two">
+          <div><label data-t="aliasName">Alias name</label><input id="alName" placeholder="smart" /></div>
+          <div><label data-t="strategy">Strategy</label><select id="alStrategy"><option value="ordered" data-t="ordered">Ordered (strict failover)</option><option value="smart" data-t="smart">Smart (health + latency)</option></select></div>
+        </div>
+        <label data-t="targets">Targets (one per line)</label>
+        <textarea id="alTargets" placeholder="anthropic:claude-sonnet-4-5&#10;openrouter:anthropic/claude-sonnet-4.5&#10;openai:gpt-5"></textarea>
+        <div class="muted" style="font-size:12px" id="alSuggest"></div>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="alSave" data-t="save">Save</button><button class="btn" id="alClear" data-t="clear">Clear</button></div>
+      </div>
+      <div class="card"><div class="tbl" id="aliasList"></div></div>
+    </section>
+
+    <!-- client keys -->
+    <section id="tab-keys" class="hidden">
+      <div class="row" style="margin-bottom:12px"><button class="btn primary" id="addKey" data-t="addKey">+ New client key</button><span class="muted" data-t="keysHint">Give each agent or app its own key.</span></div>
+      <div class="card"><div class="tbl" id="keyList"></div></div>
+    </section>
+
+    <!-- health -->
+    <section id="tab-health" class="hidden">
+      <div class="row" style="margin-bottom:12px"><button class="btn sm" id="healthRefresh" data-t="refresh">Refresh</button><span class="muted" data-t="healthHint">Live state of this instance (isolate / process).</span></div>
+      <div class="card"><h3 data-t="circuits">Circuit breakers</h3><div class="tbl" id="circuitList"></div></div>
+      <div class="card"><h3 data-t="cooldowns">Key cooldowns</h3><div class="tbl" id="cooldownList"></div></div>
+      <div class="card"><h3 data-t="latency">Latency</h3><div class="tbl" id="latencyList"></div></div>
+    </section>
+
+    <!-- playground -->
+    <section id="tab-playground" class="hidden">
+      <div class="card">
+        <div class="two">
+          <div><label data-t="model">Model</label><input id="pgModel" list="pgModels" placeholder="gpt-4o-mini" /><datalist id="pgModels"></datalist></div>
+          <div><label>&nbsp;</label><label class="chk"><input type="checkbox" id="pgStream" checked /> <span data-t="stream">Stream</span></label></div>
+        </div>
+        <label data-t="systemPrompt">System prompt</label><input id="pgSystem" placeholder="You are a helpful assistant." />
+        <label data-t="message">Message</label><textarea id="pgMsg">Hello! Reply in one short sentence.</textarea>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="pgSend" data-t="send">Send</button><button class="btn" id="pgStop" data-t="stop" disabled>Stop</button><span class="muted mono" id="pgMeta"></span></div>
+      </div>
+      <div class="card"><div id="pgOut"></div></div>
+    </section>
+
+    <!-- settings -->
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h3 data-t="routing">Routing &amp; resilience</h3>
+        <div class="two">
+          <div><label data-t="maxHops">Max upstream attempts per request</label><input type="number" id="sMaxHops" min="1" /></div>
+          <div><label data-t="timeout">Upstream timeout (ms)</label><input type="number" id="sTimeout" /></div>
+          <div><label data-t="cooldownBase">Key cooldown base (ms)</label><input type="number" id="sCdBase" /></div>
+          <div><label data-t="cooldownMax">Key cooldown max (ms)</label><input type="number" id="sCdMax" /></div>
+          <div><label data-t="cbThreshold">Circuit: failures to open</label><input type="number" id="sCbThr" /></div>
+          <div><label data-t="cbOpen">Circuit: open duration (ms)</label><input type="number" id="sCbOpen" /></div>
+          <div><label data-t="defaultMaxTokens">Default max_tokens (Anthropic)</label><input type="number" id="sMaxTok" /></div>
+          <div><label data-t="retention">Usage retention (days)</label><input type="number" id="sRet" /></div>
+        </div>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" id="sPersist" /> <span data-t="persistHealth">Persist circuit/cooldown state to storage (≤ 1 write/min)</span></label>
+        <label data-t="cors">CORS allowed origins (comma separated, * = any)</label><input id="sCors" placeholder="*" />
+        <div class="muted" id="corsEnv" style="font-size:12px"></div>
+      </div>
+      <div class="card">
+        <h3 data-t="alerts">Alerts</h3>
+        <div class="two">
+          <div><label>Telegram bot token</label><input id="sTgToken" placeholder="123456:ABC..." /></div>
+          <div><label>Telegram chat ID</label><input id="sTgChat" placeholder="-100..." /></div>
+        </div>
+        <label>Slack webhook URL</label><input id="sSlack" placeholder="https://hooks.slack.com/services/..." />
+        <div class="row" style="margin-top:10px">
+          <label class="chk"><input type="checkbox" id="sEvKey" /> <span data-t="evKey">Key failure</span></label>
+          <label class="chk"><input type="checkbox" id="sEvCb" /> <span data-t="evCb">Circuit open</span></label>
+          <label class="chk"><input type="checkbox" id="sEvQuota" /> <span data-t="evQuota">Quota exceeded</span></label>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="sSave" data-t="save">Save</button><button class="btn" id="sTest" data-t="testAlert">Send test alert</button></div>
+      </div>
+      <div class="card">
+        <h3 data-t="backup">Backup &amp; migration</h3>
+        <p class="muted" data-t="backupHint">Export everything (providers with full upstream keys, aliases, client keys, settings) as JSON, then import it on another deployment. Keep the file private.</p>
+        <div class="row">
+          <button class="btn primary" id="bkExport" data-t="export">Export JSON</button>
+          <button class="btn" id="bkExportSafe" data-t="exportSafe">Export without secrets</button>
+          <label class="btn" style="margin:0"><span data-t="import">Import JSON…</span><input type="file" id="bkFile" accept="application/json" class="hidden" /></label>
+          <label class="chk"><input type="checkbox" id="bkMerge" /> <span data-t="mergeMode">Merge instead of replace</span></label>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg"><div class="hd"><h3 id="dlgTitle"></h3><button class="btn sm" id="dlgX">✕</button></div><div class="bd" id="dlgBody"></div><div class="ft" id="dlgFoot"></div></dialog>
+<div id="toast"></div>
+
+<script>
+(() => {
+const I18N = {
+  en: {
+    appName:'Konduit', loginHint:'Enter the admin password (ADMIN_TOKEN).', login:'Sign in', logout:'Sign out',
+    tabOverview:'Overview', tabProviders:'Providers', tabAliases:'Aliases', tabKeys:'Client keys', tabHealth:'Health', tabPlayground:'Playground', tabSettings:'Settings',
+    last24h:'Last 24 hours', last7d:'Last 7 days', last30d:'Last 30 days', refresh:'Refresh',
+    requests:'Requests', errors:'Errors', promptTokens:'Prompt tokens', completionTokens:'Completion tokens', avgLatency:'Avg latency',
+    requestsOverTime:'Requests over time', tokensOverTime:'Tokens over time', byModel:'By model', byProvider:'By provider', byKey:'By client key',
+    addProvider:'+ Add provider', priorityHint:'Lower priority number = tried first.', editProvider:'Edit provider', newProvider:'New provider',
+    name:'Name', type:'Type', baseUrl:'Base URL', priority:'Priority', weight:'Weight', enabled:'Enabled', timeoutMs:'Timeout (ms)',
+    allowUnlisted:'Accept model names not listed below (relays)', keys:'Upstream API keys', addKeys:'Add keys (one per line)',
+    models:'Models', modelId:'Model ID', fetchModels:'Fetch from upstream', addModel:'+ Model', pickModels:'Select models to add',
+    addSelected:'Add selected', selectAll:'All', selectNone:'None', save:'Save', cancel:'Cancel', delete:'Delete', edit:'Edit', clear:'Clear',
+    confirmDelete:'Delete this item?', saved:'Saved', deleted:'Deleted', resetHealth:'Reset health', noKeys:'No keys yet',
+    aliasEdit:'Create / edit alias', aliasHint:'An alias maps one public model name to an ordered list of targets. Each target is providerId:model (or another alias). The first healthy target wins; the rest are failover.',
+    aliasName:'Alias name', strategy:'Strategy', ordered:'Ordered (strict failover)', smart:'Smart (health + latency)', targets:'Targets (one per line)',
+    addKey:'+ New client key', keysHint:'Give each agent or app its own key.', newKey:'New client key', editKey:'Edit client key',
+    allowedModels:'Allowed models (comma separated, * wildcard, empty = all)', rpm:'Requests per minute', dailyRequests:'Requests per day', monthlyTokens:'Tokens per month', expiresAt:'Expires at',
+    keyCreated:'Copy this key now. It will not be shown again.', copy:'Copy', copied:'Copied', created:'Created', limits:'Limits', unlimited:'unlimited',
+    circuits:'Circuit breakers', cooldowns:'Key cooldowns', latency:'Latency', healthHint:'Live state of this instance (isolate / process).', none:'Nothing to show — all healthy.',
+    target:'Target', state:'State', failures:'Failures', remaining:'Remaining', lastError:'Last error', key:'Key', ewma:'EWMA', successes:'Successes',
+    model:'Model', stream:'Stream', systemPrompt:'System prompt', message:'Message', send:'Send', stop:'Stop',
+    routing:'Routing & resilience', maxHops:'Max upstream attempts per request', timeout:'Upstream timeout (ms)', cooldownBase:'Key cooldown base (ms)', cooldownMax:'Key cooldown max (ms)',
+    cbThreshold:'Circuit: failures to open', cbOpen:'Circuit: open duration (ms)', defaultMaxTokens:'Default max_tokens (Anthropic)', retention:'Usage retention (days)',
+    persistHealth:'Persist circuit/cooldown state to storage (≤ 1 write/min)', cors:'CORS allowed origins (comma separated, * = any)', corsEnv:'Overridden by CORS_ORIGINS env: ',
+    alerts:'Alerts', evKey:'Key failure', evCb:'Circuit open', evQuota:'Quota exceeded', testAlert:'Send test alert', alertSent:'Test alert sent',
+    backup:'Backup & migration', backupHint:'Export everything (providers with full upstream keys, aliases, client keys, settings) as JSON, then import it on another deployment. Keep the file private.',
+    export:'Export JSON', exportSafe:'Export without secrets', import:'Import JSON…', mergeMode:'Merge instead of replace', imported:'Imported', confirmImport:'Import this backup? Replace mode overwrites current configuration.',
+    status:'Status', actions:'Actions', on:'on', off:'off', available:'available', cooling:'cooling', fetched:'Fetched', from:'Base URL default: ',
+  },
+  'zh-TW': {
+    appName:'萬模關 Konduit', loginHint:'請輸入管理員密碼(ADMIN_TOKEN)。', login:'登入', logout:'登出',
+    tabOverview:'總覽', tabProviders:'供應商', tabAliases:'模型別名', tabKeys:'客戶端金鑰', tabHealth:'健康狀態', tabPlayground:'測試台', tabSettings:'設定',
+    last24h:'最近 24 小時', last7d:'最近 7 天', last30d:'最近 30 天', refresh:'重新整理',
+    requests:'請求數', errors:'錯誤數', promptTokens:'輸入 Token', completionTokens:'輸出 Token', avgLatency:'平均延遲',
+    requestsOverTime:'請求趨勢', tokensOverTime:'Token 趨勢', byModel:'依模型', byProvider:'依供應商', byKey:'依客戶端金鑰',
+    addProvider:'+ 新增供應商', priorityHint:'優先級數字越小越先嘗試。', editProvider:'編輯供應商', newProvider:'新增供應商',
+    name:'名稱', type:'類型', baseUrl:'Base URL', priority:'優先級', weight:'權重', enabled:'啟用', timeoutMs:'逾時(毫秒)',
+    allowUnlisted:'接受未列出的模型名稱(中轉站適用)', keys:'上游 API 金鑰', addKeys:'新增金鑰(每行一把)',
+    models:'模型', modelId:'模型 ID', fetchModels:'從上游取得', addModel:'+ 模型', pickModels:'選擇要加入的模型',
+    addSelected:'加入所選', selectAll:'全選', selectNone:'全不選', save:'儲存', cancel:'取消', delete:'刪除', edit:'編輯', clear:'清除',
+    confirmDelete:'確定要刪除嗎?', saved:'已儲存', deleted:'已刪除', resetHealth:'重設健康狀態', noKeys:'尚無金鑰',
+    aliasEdit:'建立/編輯別名', aliasHint:'別名把一個對外的模型名稱對應到一串有順序的目標。每個目標格式為 providerId:model(也可以是另一個別名)。第一個健康的目標會被使用,其餘作為故障轉移。',
+    aliasName:'別名名稱', strategy:'策略', ordered:'依序(嚴格故障轉移)', smart:'智慧(健康度+延遲)', targets:'目標(每行一個)',
+    addKey:'+ 新增客戶端金鑰', keysHint:'建議每個 Agent 或 App 使用獨立金鑰。', newKey:'新增客戶端金鑰', editKey:'編輯客戶端金鑰',
+    allowedModels:'允許的模型(逗號分隔,可用 * 萬用字元,留空=全部)', rpm:'每分鐘請求數', dailyRequests:'每日請求數', monthlyTokens:'每月 Token 數', expiresAt:'到期時間',
+    keyCreated:'請立即複製此金鑰,之後不會再顯示。', copy:'複製', copied:'已複製', created:'建立時間', limits:'限制', unlimited:'不限',
+    circuits:'熔斷器', cooldowns:'金鑰冷卻', latency:'延遲', healthHint:'此執行個體(isolate/程序)的即時狀態。', none:'沒有資料 — 一切正常。',
+    target:'目標', state:'狀態', failures:'失敗次數', remaining:'剩餘時間', lastError:'最後錯誤', key:'金鑰', ewma:'EWMA', successes:'成功次數',
+    model:'模型', stream:'串流', systemPrompt:'系統提示詞', message:'訊息', send:'送出', stop:'停止',
+    routing:'路由與高可用', maxHops:'每個請求最多嘗試上游次數', timeout:'上游逾時(毫秒)', cooldownBase:'金鑰冷卻基準(毫秒)', cooldownMax:'金鑰冷卻上限(毫秒)',
+    cbThreshold:'熔斷:連續失敗幾次開啟', cbOpen:'熔斷:開啟時長(毫秒)', defaultMaxTokens:'預設 max_tokens(Anthropic)', retention:'用量保留天數',
+    persistHealth:'將熔斷/冷卻狀態寫入儲存(每分鐘最多 1 次)', cors:'CORS 允許來源(逗號分隔,* = 全部)', corsEnv:'已被環境變數 CORS_ORIGINS 覆寫:',
+    alerts:'告警通知', evKey:'金鑰失效', evCb:'熔斷開啟', evQuota:'超過配額', testAlert:'發送測試告警', alertSent:'已發送測試告警',
+    backup:'備份與遷移', backupHint:'將所有設定(含完整上游金鑰的供應商、別名、客戶端金鑰、設定)匯出為 JSON,再匯入到另一個部署。請妥善保管此檔案。',
+    export:'匯出 JSON', exportSafe:'匯出(不含密鑰)', import:'匯入 JSON…', mergeMode:'合併而非取代', imported:'已匯入', confirmImport:'確定匯入此備份?取代模式會覆寫目前設定。',
+    status:'狀態', actions:'操作', on:'開', off:'關', available:'可用', cooling:'冷卻中', fetched:'已取得', from:'預設 Base URL:',
+  },
+};
+let lang = localStorage.getItem('kd_lang') || 'en';
+const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+function applyLang() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant-TW';
+  document.title = t('appName');
+  document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
+  document.querySelectorAll('.langBtn').forEach((b) => (b.textContent = lang === 'en' ? '正體中文' : 'English'));
+}
+document.querySelectorAll('.langBtn').forEach((b) => b.addEventListener('click', () => {
+  lang = lang === 'en' ? 'zh-TW' : 'en'; localStorage.setItem('kd_lang', lang); applyLang(); rerender();
+}));
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const fmt = (n) => Number(n || 0).toLocaleString();
+const fmtMs = (ms) => ms >= 60000 ? Math.round(ms/60000)+'m' : ms >= 1000 ? Math.round(ms/1000)+'s' : Math.round(ms)+'ms';
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2400); }
+
+let token = localStorage.getItem('kd_token') || '';
+async function api(path, opts = {}) {
+  const r = await fetch('/admin/api' + path, { ...opts, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, ...(opts.headers || {}) } });
+  if (r.status === 401) { showLogin(); throw new Error('unauthorized'); }
+  const ct = r.headers.get('content-type') || '';
+  const data = ct.includes('json') ? await r.json() : await r.text();
+  if (!r.ok) throw new Error((data && data.error) || r.statusText);
+  return data;
+}
+const put = (p, b) => api(p, { method: 'PUT', body: JSON.stringify(b) });
+const post = (p, b) => api(p, { method: 'POST', body: JSON.stringify(b || {}) });
+const del = (p) => api(p, { method: 'DELETE' });
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { if (e.message !== 'unauthorized') toast('⚠ ' + e.message); } };
+
+function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); switchTab(currentTab); }
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  const r = await fetch('/admin/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $('#loginErr').textContent = d.error || 'error'; return; }
+  token = d.token; localStorage.setItem('kd_token', token); $('#pw').value = ''; showApp();
+});
+$('#logout').addEventListener('click', () => { token = ''; localStorage.removeItem('kd_token'); showLogin(); });
+
+/* ---------------- tabs ---------------- */
+let currentTab = location.hash.slice(1) || 'overview';
+const loaders = {};
+function switchTab(name) {
+  if (!document.getElementById('tab-' + name)) name = 'overview';
+  currentTab = name; history.replaceState(null, '', '#' + name);
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('main > section').forEach((s) => s.classList.toggle('hidden', s.id !== 'tab-' + name));
+  loaders[name] && guard(loaders[name])();
+}
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+function rerender() { if (!$('#app').classList.contains('hidden')) loaders[currentTab] && guard(loaders[currentTab])(); }
+
+/* ---------------- dialog ---------------- */
+const dlg = $('#dlg');
+function openDialog(title, bodyHtml, buttons) {
+  $('#dlgTitle').textContent = title; $('#dlgBody').innerHTML = bodyHtml; const ft = $('#dlgFoot'); ft.innerHTML = '';
+  for (const b of buttons || []) { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.text; el.onclick = guard(b.onClick); ft.appendChild(el); }
+  dlg.showModal();
+}
+$('#dlgX').onclick = () => dlg.close();
+
+/* ---------------- overview ---------------- */
+function table(rows, cols) {
+  if (!rows.length) return '<p class="muted">' + t('none') + '</p>';
+  return '<table><thead><tr>' + cols.map((c) => '<th>' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map((r) => '<tr>' + cols.map((c) => '<td' + (c.mono ? ' class="mono"' : '') + '>' + c.v(r) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+}
+function barChart(svg, series, hours, valueKeys) {
+  const W = 600, H = 180, pad = 18; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const now = new Date(); const buckets = [];
+  for (let i = hours - 1; i >= 0; i--) buckets.push(new Date(now.getTime() - i * 3600e3).toISOString().slice(0, 13));
+  const map = Object.fromEntries(series.map((s) => [s.key, s]));
+  const step = hours > 48 ? 24 : 1; const groups = [];
+  for (let i = 0; i < buckets.length; i += step) {
+    const g = buckets.slice(i, i + step); const vals = valueKeys.map((k) => g.reduce((a, b) => a + ((map[b] || {})[k] || 0), 0));
+    groups.push({ label: step === 24 ? g[0].slice(5, 10) : g[0].slice(11, 13) + 'h', vals });
+  }
+  const max = Math.max(1, ...groups.map((g) => g.vals[0]));
+  const bw = (W - pad) / groups.length;
+  let out = '';
+  groups.forEach((g, i) => {
+    const h = (g.vals[0] / max) * (H - pad * 2); const x = pad + i * bw;
+    out += `<rect x="${x + 1}" y="${H - pad - h}" width="${Math.max(1, bw - 2)}" height="${h}"><title>${g.label}: ${fmt(g.vals[0])}</title></rect>`;
+    if (g.vals[1]) { const he = (g.vals[1] / max) * (H - pad * 2); out += `<rect class="err" x="${x + 1}" y="${H - pad - he}" width="${Math.max(1, bw - 2)}" height="${he}"></rect>`; }
+    if (groups.length <= 31 && (i % Math.ceil(groups.length / 12) === 0)) out += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${g.label}</text>`;
+  });
+  out += `<text x="${pad}" y="12">${fmt(max)}</text>`;
+  svg.innerHTML = out;
+}
+loaders.overview = async () => {
+  const hours = Number($('#usageRange').value);
+  const [u, info] = await Promise.all([api('/usage?hours=' + hours), api('/info')]);
+  $('#infoLine').textContent = `${info.name} v${info.version} · ${info.runtime} · ${info.storage}`;
+  const tot = u.total;
+  $('#stats').innerHTML = [
+    [t('requests'), fmt(tot.requests)], [t('errors'), fmt(tot.errors)], [t('promptTokens'), fmt(tot.promptTokens)],
+    [t('completionTokens'), fmt(tot.completionTokens)], [t('avgLatency'), fmtMs(tot.avgLatencyMs)],
+  ].map(([k, v]) => `<div class="stat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+  barChart($('#chartReq'), u.byBucket, hours, ['requests', 'errors']);
+  barChart($('#chartTok'), u.byBucket.map((b) => ({ ...b, tokens: b.promptTokens + b.completionTokens })), hours, ['tokens']);
+  const cols = (nameFn) => [
+    { h: t('name'), v: (r) => esc(nameFn(r.key)), mono: true }, { h: t('requests'), v: (r) => fmt(r.requests) }, { h: t('errors'), v: (r) => fmt(r.errors) },
+    { h: t('promptTokens'), v: (r) => fmt(r.promptTokens) }, { h: t('completionTokens'), v: (r) => fmt(r.completionTokens) }, { h: t('avgLatency'), v: (r) => fmtMs(r.avgLatencyMs) },
+  ];
+  $('#byModel').innerHTML = table(u.byModel, cols((k) => k));
+  $('#byProvider').innerHTML = table(u.byProvider, cols((k) => u.providerNames[k] || k));
+  $('#byKey').innerHTML = table(u.byKey, cols((k) => u.keyNames[k] || k));
+};
+$('#usageRange').onchange = () => guard(loaders.overview)();
+$('#usageRefresh').onclick = () => guard(loaders.overview)();
+
+/* ---------------- providers ---------------- */
+let providers = []; let defaults = {};
+loaders.providers = async () => {
+  const [ps, info] = await Promise.all([api('/providers'), api('/info')]); providers = ps; defaults = info.defaults || {};
+  $('#providerList').innerHTML = providers.length ? providers.map((p) => `
+    <div class="card">
+      <div class="row"><h3 style="margin:0">${esc(p.name)}</h3><span class="pill">${esc(p.type)}</span>
+      <span class="pill ${p.enabled ? 'ok' : ''}">${p.enabled ? t('on') : t('off')}</span><span class="muted mono">id: ${esc(p.id)} · ${t('priority')} ${p.priority}</span>
+      <span class="sp" style="flex:1"></span><button class="btn sm" data-edit="${esc(p.id)}">${t('edit')}</button>
+      <button class="btn sm" data-reset="${esc(p.id)}">${t('resetHealth')}</button><button class="btn sm danger" data-del="${esc(p.id)}">${t('delete')}</button></div>
+      <div class="muted mono" style="margin-top:6px">${esc(p.baseUrl || defaults[p.type] || '')}</div>
+      <div style="margin-top:8px">${p.keys.map((k) => `<span class="pill ${!k.enabled ? '' : k.available ? 'ok' : 'warn'}" title="${esc(k.label)}">${esc(k.masked)}${k.available ? '' : ' · ' + fmtMs(k.cooldownRemainingMs)}</span>`).join(' ') || '<span class="muted">' + t('noKeys') + '</span>'}</div>
+      <div class="muted" style="margin-top:8px;font-size:12px">${p.models.filter((m) => m.enabled).map((m) => esc(m.id)).join(' · ')}</div>
+    </div>`).join('') : `<p class="muted">${t('none')}</p>`;
+  document.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => editProvider(providers.find((p) => p.id === b.dataset.edit))));
+  document.querySelectorAll('[data-del]').forEach((b) => (b.onclick = guard(async () => { if (!confirm(t('confirmDelete'))) return; await del('/providers/' + encodeURIComponent(b.dataset.del)); toast(t('deleted')); loaders.providers(); })));
+  document.querySelectorAll('[data-reset]').forEach((b) => (b.onclick = guard(async () => { await post('/providers/' + encodeURIComponent(b.dataset.reset) + '/reset-health'); toast('OK'); loaders.providers(); })));
+};
+$('#addProvider').onclick = () => editProvider(null);
+
+function modelRow(m) {
+  return `<tr><td><input class="mono m-id" value="${esc(m.id)}" /></td><td style="width:90px"><input type="number" class="m-pri" value="${m.priority ?? ''}" placeholder="—" /></td>
+  <td style="width:70px"><input type="checkbox" class="m-en" ${m.enabled !== false ? 'checked' : ''} /></td><td style="width:40px"><button class="btn sm danger m-del">✕</button></td></tr>`;
+}
+function keyRow(k) {
+  return `<tr data-kid="${esc(k.id)}"><td class="mono">${esc(k.masked)}</td><td><input class="k-label" value="${esc(k.label)}" /></td>
+  <td style="width:70px"><input type="number" class="k-w" value="${k.weight ?? 1}" min="1" max="10" /></td><td style="width:60px"><input type="checkbox" class="k-en" ${k.enabled ? 'checked' : ''} /></td>
+  <td style="width:40px"><button class="btn sm danger k-del">✕</button></td></tr>`;
+}
+function editProvider(p) {
+  const isNew = !p; p = p || { name: '', type: 'openai', baseUrl: '', priority: 0, weight: 1, enabled: true, keys: [], models: [], allowUnlistedModels: false };
+  const types = ['openai', 'anthropic', 'gemini', 'openrouter', 'openai-compatible'];
+  openDialog(isNew ? t('newProvider') : t('editProvider') + ' · ' + p.name, `
+    <div class="two">
+      <div><label>${t('name')}</label><input id="pName" value="${esc(p.name)}" placeholder="OpenAI" /></div>
+      <div><label>${t('type')}</label><select id="pType">${types.map((x) => `<option ${x === p.type ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+    </div>
+    <label>${t('baseUrl')}</label><input id="pBase" class="mono" value="${esc(p.baseUrl || '')}" /><div class="muted mono" id="pBaseHint" style="font-size:11px"></div>
+    <div class="two">
+      <div><label>${t('priority')}</label><input id="pPri" type="number" value="${p.priority}" /></div>
+      <div><label>${t('weight')}</label><input id="pW" type="number" value="${p.weight ?? 1}" min="0" /></div>
+      <div><label>${t('timeoutMs')}</label><input id="pTo" type="number" value="${p.timeoutMs ?? ''}" placeholder="120000" /></div>
+      <div><label>&nbsp;</label><label class="chk"><input type="checkbox" id="pEn" ${p.enabled ? 'checked' : ''} /> ${t('enabled')}</label></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="pUnl" ${p.allowUnlistedModels ? 'checked' : ''} /> ${t('allowUnlisted')}</label>
+    <label>${t('keys')}</label>
+    <div class="tbl"><table id="pKeys"><tbody>${p.keys.map(keyRow).join('')}</tbody></table></div>
+    <label>${t('addKeys')}</label><textarea id="pNewKeys" placeholder="sk-...&#10;sk-..."></textarea>
+    <div class="row" style="margin-top:14px"><label style="margin:0">${t('models')}</label><span style="flex:1"></span>
+      ${isNew ? '' : `<button class="btn sm" id="pFetch">${t('fetchModels')}</button>`}<button class="btn sm" id="pAddModel">${t('addModel')}</button></div>
+    <div class="tbl"><table id="pModels"><thead><tr><th>${t('modelId')}</th><th>${t('priority')}</th><th>${t('enabled')}</th><th></th></tr></thead><tbody>${p.models.map(modelRow).join('')}</tbody></table></div>
+    <div id="pPick"></div>`,
+    [{ text: t('cancel'), onClick: () => dlg.close() }, { text: t('save'), cls: 'primary', onClick: () => saveProvider(isNew ? null : p) }]);
+  const hint = () => ($('#pBaseHint').textContent = t('from') + (defaults[$('#pType').value] || '—'));
+  $('#pType').onchange = hint; hint();
+  const wire = () => {
+    document.querySelectorAll('#pModels .m-del').forEach((b) => (b.onclick = () => b.closest('tr').remove()));
+    document.querySelectorAll('#pKeys .k-del').forEach((b) => (b.onclick = () => b.closest('tr').remove()));
+  };
+  wire();
+  $('#pAddModel').onclick = () => { $('#pModels tbody').insertAdjacentHTML('beforeend', modelRow({ id: '', enabled: true })); wire(); };
+  if ($('#pFetch')) $('#pFetch').onclick = guard(async () => {
+    $('#pFetch').disabled = true;
+    try {
+      const { models } = await post('/providers/' + encodeURIComponent(p.id) + '/fetch-models');
+      const have = new Set([...document.querySelectorAll('#pModels .m-id')].map((i) => i.value.trim()));
+      const fresh = models.filter((m) => !have.has(m));
+      $('#pPick').innerHTML = `<label>${t('pickModels')} (${t('fetched')} ${models.length})</label>
+        <div class="row" style="margin-bottom:6px"><button class="btn sm" id="pkAll">${t('selectAll')}</button><button class="btn sm" id="pkNone">${t('selectNone')}</button><input id="pkFilter" placeholder="filter" style="flex:1;min-width:120px" /></div>
+        <div class="models-pick">${fresh.map((m) => `<label class="chk mono"><input type="checkbox" value="${esc(m)}" /> ${esc(m)}</label>`).join('')}</div>
+        <button class="btn sm primary" id="pkAdd" style="margin-top:8px">${t('addSelected')}</button>`;
+      const boxes = () => [...document.querySelectorAll('#pPick input[type=checkbox]')].filter((b) => b.parentElement.style.display !== 'none');
+      $('#pkAll').onclick = () => boxes().forEach((b) => (b.checked = true));
+      $('#pkNone').onclick = () => boxes().forEach((b) => (b.checked = false));
+      $('#pkFilter').oninput = (e) => document.querySelectorAll('#pPick .models-pick label').forEach((l) => (l.style.display = l.textContent.toLowerCase().includes(e.target.value.toLowerCase()) ? '' : 'none'));
+      $('#pkAdd').onclick = () => { boxes().filter((b) => b.checked).forEach((b) => $('#pModels tbody').insertAdjacentHTML('beforeend', modelRow({ id: b.value, enabled: true }))); $('#pPick').innerHTML = ''; wire(); };
+    } finally { $('#pFetch').disabled = false; }
+  });
+}
+async function saveProvider(p) {
+  const body = {
+    name: $('#pName').value.trim(), type: $('#pType').value, baseUrl: $('#pBase').value.trim(), priority: Number($('#pPri').value || 0),
+    weight: Number($('#pW').value || 1), timeoutMs: $('#pTo').value ? Number($('#pTo').value) : undefined, enabled: $('#pEn').checked, allowUnlistedModels: $('#pUnl').checked,
+    models: [...document.querySelectorAll('#pModels tbody tr')].map((tr) => ({ id: tr.querySelector('.m-id').value.trim(), priority: tr.querySelector('.m-pri').value === '' ? undefined : Number(tr.querySelector('.m-pri').value), enabled: tr.querySelector('.m-en').checked })).filter((m) => m.id),
+    keys: [...document.querySelectorAll('#pKeys tbody tr')].map((tr) => ({ id: tr.dataset.kid, label: tr.querySelector('.k-label').value, weight: Number(tr.querySelector('.k-w').value || 1), enabled: tr.querySelector('.k-en').checked })),
+    keysText: $('#pNewKeys').value,
+  };
+  if (p) await put('/providers/' + encodeURIComponent(p.id), body); else await post('/providers', body);
+  dlg.close(); toast(t('saved')); loaders.providers();
+}
+
+/* ---------------- aliases ---------------- */
+let editingAlias = null;
+loaders.aliases = async () => {
+  const [aliases, ps] = await Promise.all([api('/aliases'), api('/providers')]);
+  const sugg = ps.flatMap((p) => p.models.filter((m) => m.enabled).slice(0, 4).map((m) => p.id + ':' + m.id)).slice(0, 8);
+  $('#alSuggest').textContent = sugg.length ? 'e.g. ' + sugg.join(' · ') : '';
+  $('#aliasList').innerHTML = table(aliases, [
+    { h: t('aliasName'), v: (a) => '<b class="mono">' + esc(a.id) + '</b>' },
+    { h: t('strategy'), v: (a) => esc(a.strategy || 'ordered') },
+    { h: t('targets'), v: (a) => a.targets.map((x, i) => `<div class="mono">${i + 1}. ${esc(x)}</div>`).join('') },
+    { h: t('actions'), v: (a) => `<button class="btn sm" data-aedit="${esc(a.id)}">${t('edit')}</button> <button class="btn sm danger" data-adel="${esc(a.id)}">${t('delete')}</button>` },
+  ]);
+  document.querySelectorAll('[data-aedit]').forEach((b) => (b.onclick = () => { const a = aliases.find((x) => x.id === b.dataset.aedit); editingAlias = a.id; $('#alName').value = a.id; $('#alStrategy').value = a.strategy || 'ordered'; $('#alTargets').value = a.targets.join('\n'); window.scrollTo(0, 0); }));
+  document.querySelectorAll('[data-adel]').forEach((b) => (b.onclick = guard(async () => { if (!confirm(t('confirmDelete'))) return; await del('/aliases/' + encodeURIComponent(b.dataset.adel)); loaders.aliases(); })));
+};
+$('#alSave').onclick = guard(async () => {
+  const id = $('#alName').value.trim(); if (!id) return;
+  await put('/aliases/' + encodeURIComponent(id), { targets: $('#alTargets').value, strategy: $('#alStrategy').value, renameFrom: editingAlias });
+  editingAlias = null; toast(t('saved')); loaders.aliases();
+});
+$('#alClear').onclick = () => { editingAlias = null; $('#alName').value = ''; $('#alTargets').value = ''; };
+
+/* ---------------- client keys ---------------- */
+let clientKeys = [];
+loaders.keys = async () => {
+  clientKeys = await api('/client-keys');
+  $('#keyList').innerHTML = table(clientKeys, [
+    { h: t('name'), v: (k) => '<b>' + esc(k.name) + '</b><div class="muted mono">' + esc(k.prefix) + '…</div>' },
+    { h: t('status'), v: (k) => `<span class="pill ${k.enabled ? 'ok' : ''}">${k.enabled ? t('on') : t('off')}</span>` },
+    { h: t('allowedModels'), v: (k) => esc((k.allowedModels || []).join(', ') || '*') },
+    { h: t('limits'), v: (k) => esc([k.rpm && k.rpm + ' rpm', k.dailyRequests && k.dailyRequests + '/day', k.monthlyTokens && fmt(k.monthlyTokens) + ' tok/mo', k.expiresAt && '⏳ ' + k.expiresAt.slice(0, 10)].filter(Boolean).join(' · ') || t('unlimited')) },
+    { h: t('created'), v: (k) => esc((k.createdAt || '').slice(0, 10)) },
+    { h: t('actions'), v: (k) => `<button class="btn sm" data-kedit="${esc(k.id)}">${t('edit')}</button> <button class="btn sm danger" data-kdel="${esc(k.id)}">${t('delete')}</button>` },
+  ]);
+  document.querySelectorAll('[data-kedit]').forEach((b) => (b.onclick = () => editKey(clientKeys.find((k) => k.id === b.dataset.kedit))));
+  document.querySelectorAll('[data-kdel]').forEach((b) => (b.onclick = guard(async () => { if (!confirm(t('confirmDelete'))) return; await del('/client-keys/' + b.dataset.kdel); loaders.keys(); })));
+};
+function editKey(k) {
+  const isNew = !k; k = k || { name: '', enabled: true, allowedModels: [] };
+  openDialog(isNew ? t('newKey') : t('editKey'), `
+    <label>${t('name')}</label><input id="kName" value="${esc(k.name)}" placeholder="claude-code" />
+    <label>${t('allowedModels')}</label><input id="kModels" class="mono" value="${esc((k.allowedModels || []).join(', '))}" placeholder="*" />
+    <div class="two">
+      <div><label>${t('rpm')}</label><input id="kRpm" type="number" value="${k.rpm ?? ''}" placeholder="${t('unlimited')}" /></div>
+      <div><label>${t('dailyRequests')}</label><input id="kDay" type="number" value="${k.dailyRequests ?? ''}" placeholder="${t('unlimited')}" /></div>
+      <div><label>${t('monthlyTokens')}</label><input id="kMonth" type="number" value="${k.monthlyTokens ?? ''}" placeholder="${t('unlimited')}" /></div>
+      <div><label>${t('expiresAt')}</label><input id="kExp" type="date" value="${esc((k.expiresAt || '').slice(0, 10))}" /></div>
+    </div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="kEn" ${k.enabled ? 'checked' : ''} /> ${t('enabled')}</label>`,
+    [{ text: t('cancel'), onClick: () => dlg.close() }, { text: t('save'), cls: 'primary', onClick: async () => {
+      const body = { name: $('#kName').value.trim() || 'key', allowedModels: $('#kModels').value, rpm: $('#kRpm').value, dailyRequests: $('#kDay').value, monthlyTokens: $('#kMonth').value,
+        expiresAt: $('#kExp').value ? new Date($('#kExp').value + 'T23:59:59Z').toISOString() : '', enabled: $('#kEn').checked };
+      if (isNew) {
+        const r = await post('/client-keys', body);
+        openDialog(t('newKey'), `<p>${t('keyCreated')}</p><div class="keyshow" id="newKeyVal">${esc(r.key)}</div>
+          <p class="muted mono" style="font-size:12px">OPENAI_BASE_URL=${esc(location.origin)}/v1<br>ANTHROPIC_BASE_URL=${esc(location.origin)}</p>`,
+          [{ text: t('copy'), cls: 'primary', onClick: async () => { await navigator.clipboard.writeText(r.key); toast(t('copied')); } }, { text: 'OK', onClick: () => dlg.close() }]);
+      } else { await put('/client-keys/' + k.id, body); dlg.close(); toast(t('saved')); }
+      loaders.keys();
+    } }]);
+}
+$('#addKey').onclick = () => editKey(null);
+
+/* ---------------- health ---------------- */
+loaders.health = async () => {
+  const h = await api('/health');
+  const stateCls = { closed: 'ok', open: 'bad', 'half-open': 'warn' };
+  $('#circuitList').innerHTML = table(h.circuits, [
+    { h: t('target'), v: (c) => esc(c.target), mono: true }, { h: t('state'), v: (c) => `<span class="pill ${stateCls[c.state]}">${c.state}</span>` },
+    { h: t('failures'), v: (c) => c.failures }, { h: t('remaining'), v: (c) => (c.openRemainingMs ? fmtMs(c.openRemainingMs) : '—') }, { h: t('lastError'), v: (c) => esc((c.lastError || '').slice(0, 160)), mono: true },
+  ]);
+  $('#cooldownList').innerHTML = table(h.keys, [
+    { h: t('key'), v: (k) => esc(k.id), mono: true }, { h: t('state'), v: (k) => `<span class="pill ${k.coolingDown ? 'warn' : 'ok'}">${k.coolingDown ? t('cooling') : t('available')}</span>` },
+    { h: t('failures'), v: (k) => k.failures }, { h: t('remaining'), v: (k) => fmtMs(k.cooldownRemainingMs) }, { h: 'HTTP', v: (k) => k.lastStatus ?? '' }, { h: t('lastError'), v: (k) => esc((k.lastError || '').slice(0, 160)), mono: true },
+  ]);
+  $('#latencyList').innerHTML = table(h.latency, [
+    { h: t('target'), v: (l) => esc(l.target), mono: true }, { h: t('ewma'), v: (l) => fmtMs(l.ewmaMs) }, { h: t('successes'), v: (l) => l.successes }, { h: t('failures'), v: (l) => l.failures },
+  ]);
+};
+$('#healthRefresh').onclick = () => guard(loaders.health)();
+
+/* ---------------- playground ---------------- */
+let pgAbort = null;
+loaders.playground = async () => {
+  const [aliases, ps] = await Promise.all([api('/aliases'), api('/providers')]);
+  const ids = new Set([...aliases.map((a) => a.id), ...ps.flatMap((p) => p.models.filter((m) => m.enabled).map((m) => m.id))]);
+  $('#pgModels').innerHTML = [...ids].map((m) => `<option value="${esc(m)}">`).join('');
+  if (!$('#pgModel').value && ids.size) $('#pgModel').value = [...ids][0];
+};
+$('#pgSend').onclick = guard(async () => {
+  const out = $('#pgOut'); out.textContent = ''; $('#pgMeta').textContent = '…';
+  const messages = []; if ($('#pgSystem').value.trim()) messages.push({ role: 'system', content: $('#pgSystem').value });
+  messages.push({ role: 'user', content: $('#pgMsg').value });
+  const stream = $('#pgStream').checked; pgAbort = new AbortController(); $('#pgSend').disabled = true; $('#pgStop').disabled = false;
+  const t0 = performance.now(); let first = 0;
+  try {
+    const r = await fetch('/admin/api/playground/chat', { method: 'POST', signal: pgAbort.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+      body: JSON.stringify({ model: $('#pgModel').value.trim(), messages, stream, stream_options: stream ? { include_usage: true } : undefined }) });
+    const via = `${r.headers.get('x-konduit-provider') || '?'} → ${r.headers.get('x-konduit-model') || '?'} (${r.headers.get('x-konduit-attempts') || 0} attempt)`;
+    if (!r.ok) { out.textContent = await r.text(); $('#pgMeta').textContent = 'HTTP ' + r.status + ' · ' + via; return; }
+    if (!stream) { const d = await r.json(); const m = d.choices?.[0]?.message || {}; out.textContent = (m.reasoning_content ? '💭 ' + m.reasoning_content + '\n\n' : '') + (m.content || JSON.stringify(m.tool_calls || d, null, 2));
+      $('#pgMeta').textContent = `${via} · ${Math.round(performance.now() - t0)}ms · ${d.usage?.prompt_tokens ?? '?'}→${d.usage?.completion_tokens ?? '?'} tok`; return; }
+    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = ''; let usage = null;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        for (const line of block.split('\n')) {
+          if (!line.startsWith('data:')) continue; const data = line.slice(5).trim(); if (data === '[DONE]') continue;
+          try { const d = JSON.parse(data); if (d.error) out.textContent += '\n⚠ ' + JSON.stringify(d.error); if (d.usage) usage = d.usage;
+            const delta = d.choices?.[0]?.delta || {}; const txt = (delta.reasoning_content || '') + (delta.content || '');
+            if (txt && !first) first = performance.now(); out.textContent += txt;
+            if (delta.tool_calls) out.textContent += delta.tool_calls.map((tc) => (tc.function?.name ? '\n🔧 ' + tc.function.name + ' ' : '') + (tc.function?.arguments || '')).join('');
+          } catch {}
+        }
+      }
+      $('#pgMeta').textContent = via + (first ? ` · TTFT ${Math.round(first - t0)}ms` : '');
+    }
+    $('#pgMeta').textContent = `${via} · TTFT ${first ? Math.round(first - t0) : '?'}ms · ${Math.round(performance.now() - t0)}ms` + (usage ? ` · ${usage.prompt_tokens}→${usage.completion_tokens} tok` : '');
+  } catch (e) { if (e.name !== 'AbortError') throw e; } finally { $('#pgSend').disabled = false; $('#pgStop').disabled = true; }
+});
+$('#pgStop').onclick = () => pgAbort && pgAbort.abort();
+
+/* ---------------- settings ---------------- */
+let settings = null;
+loaders.settings = async () => {
+  settings = await api('/settings');
+  $('#sMaxHops').value = settings.maxHops; $('#sTimeout').value = settings.upstreamTimeoutMs; $('#sCdBase').value = settings.cooldownBaseMs; $('#sCdMax').value = settings.cooldownMaxMs;
+  $('#sCbThr').value = settings.circuitFailureThreshold; $('#sCbOpen').value = settings.circuitOpenMs; $('#sMaxTok').value = settings.defaultMaxTokens; $('#sRet').value = settings.usageRetentionDays;
+  $('#sPersist').checked = !!settings.persistHealth; $('#sCors').value = (settings.corsOrigins || []).join(', ');
+  $('#corsEnv').textContent = settings.envCorsOverride ? t('corsEnv') + settings.envCorsOverride.join(', ') : '';
+  const a = settings.alerts || {}; $('#sTgToken').value = a.telegramBotToken || ''; $('#sTgChat').value = a.telegramChatId || ''; $('#sSlack').value = a.slackWebhookUrl || '';
+  const ev = a.events || {}; $('#sEvKey').checked = ev.keyFailure !== false; $('#sEvCb').checked = ev.circuitOpen !== false; $('#sEvQuota').checked = ev.quota !== false;
+};
+$('#sSave').onclick = guard(async () => {
+  await put('/settings', {
+    maxHops: Number($('#sMaxHops').value), upstreamTimeoutMs: Number($('#sTimeout').value), cooldownBaseMs: Number($('#sCdBase').value), cooldownMaxMs: Number($('#sCdMax').value),
+    circuitFailureThreshold: Number($('#sCbThr').value), circuitOpenMs: Number($('#sCbOpen').value), defaultMaxTokens: Number($('#sMaxTok').value), usageRetentionDays: Number($('#sRet').value),
+    persistHealth: $('#sPersist').checked, corsOrigins: $('#sCors').value || '*',
+    alerts: { telegramBotToken: $('#sTgToken').value.trim(), telegramChatId: $('#sTgChat').value.trim(), slackWebhookUrl: $('#sSlack').value.trim(),
+      events: { keyFailure: $('#sEvKey').checked, circuitOpen: $('#sEvCb').checked, quota: $('#sEvQuota').checked } },
+  });
+  toast(t('saved')); loaders.settings();
+});
+$('#sTest').onclick = guard(async () => { await post('/alerts/test'); toast(t('alertSent')); });
+async function download(secrets) {
+  const r = await fetch('/admin/api/export' + (secrets ? '' : '?secrets=0'), { headers: { authorization: 'Bearer ' + token } });
+  if (!r.ok) throw new Error('export failed');
+  const blob = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `konduit-backup-${new Date().toISOString().slice(0, 10)}${secrets ? '' : '-nosecrets'}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#bkExport').onclick = guard(() => download(true));
+$('#bkExportSafe').onclick = guard(() => download(false));
+$('#bkFile').onchange = guard(async (e) => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  if (!confirm(t('confirmImport'))) return;
+  const r = await api('/import' + ($('#bkMerge').checked ? '?mode=merge' : ''), { method: 'POST', body: await f.text() });
+  toast(t('imported') + ': ' + Object.entries(r.counts).map(([k, v]) => k + ' ' + v).join(', '));
+});
+
+/* ---------------- boot ---------------- */
+applyLang();
+if (token) api('/info').then(showApp).catch(() => {}); else showLogin();
+})();
+</script>
+</body>
+</html>

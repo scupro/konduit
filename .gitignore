@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+.wrangler/
+.dev.vars
+.env
+coverage/
+.vercel/
+.netlify/
+netlify/edge-functions/konduit.js
+*.db
+*.db-*

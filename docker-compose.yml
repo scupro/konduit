@@ -1,0 +1,23 @@
+services:
+  konduit:
+    image: konduit:latest
+    build: .
+    container_name: konduit
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
+      STORAGE: ${STORAGE:-sqlite}
+      # REDIS_URL: redis://redis:6379   # with STORAGE=redis and the redis service below
+      # CORS_ORIGINS: "*"
+    volumes:
+      - ./data:/data
+
+  # Optional: uncomment and set STORAGE=redis + REDIS_URL above.
+  # redis:
+  #   image: redis:7-alpine
+  #   restart: unless-stopped
+  #   command: ["redis-server", "--appendonly", "yes"]
+  #   volumes:
+  #     - ./redis:/data

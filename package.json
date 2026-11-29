@@ -1,0 +1,52 @@
+{
+  "name": "konduit",
+  "version": "0.1.0",
+  "description": "Konduit \u2014 a lightweight personal AI API gateway: one OpenAI/Anthropic-compatible endpoint routing all your LLM providers.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "embed-ui": "node scripts/embed-ui.mjs",
+    "typecheck": "npm run embed-ui && tsc --noEmit -p tsconfig.json",
+    "test": "npm run embed-ui && vitest run",
+    "dev": "npm run build:node && node dist/node/server.mjs",
+    "build": "npm run embed-ui",
+    "build:node": "npm run embed-ui && esbuild src/targets/node.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/node/server.mjs --external:ioredis --banner:js=\"import{createRequire as __cr}from'module';const require=__cr(import.meta.url);\"",
+    "build:cf": "npm run embed-ui && wrangler deploy --dry-run --outdir dist/cf",
+    "start": "node dist/node/server.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "build:netlify": "npm run embed-ui && esbuild src/targets/netlify.ts --bundle --platform=neutral --target=es2022 --format=esm --main-fields=module,main --conditions=worker,browser --outfile=netlify/edge-functions/konduit.js",
+    "build:vercel-check": "npm run embed-ui && esbuild api/index.ts --bundle --platform=neutral --target=es2022 --format=esm --main-fields=module,main --conditions=edge-light,worker,browser --outfile=dist/vercel-edge-check.mjs",
+    "build:all": "npm run build:node && npm run build:cf && npm run build:netlify && npm run build:vercel-check",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_TOKEN": {
+        "description": "Password for the admin dashboard at `/admin`. Generate one with `openssl rand -hex 24`."
+      },
+      "DB": {
+        "description": "D1 database that stores providers, keys, aliases, client keys and hourly usage."
+      }
+    }
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23"
+  },
+  "optionalDependencies": {
+    "ioredis": "^6.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  }
+}
