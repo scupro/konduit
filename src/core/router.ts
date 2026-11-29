@@ -255,7 +255,7 @@ export async function runWithFailover(
     }
     const ms = now() - t0;
     if (r.ok) {
-      health.keySuccess(key.id);
+      health.keySuccess(key.id, r.response.status);
       health.circuitSuccess(c.target);
       health.recordLatency(c.target, ms, true);
       attempts.push({ target: c.target, keyId: key.id, status: r.response.status, ok: true, ms });
@@ -267,6 +267,7 @@ export async function runWithFailover(
     if (!isRetryable(r.kind)) {
       // The upstream is alive and rejected the request itself (bad request): do not fail over.
       health.circuitSuccess(c.target);
+      health.keyObserved(key.id, r.status, r.error);
       return { ok: false, response: r.response, candidate: c, key, attempts, status: r.status, error: r.error, lastFailure: r };
     }
     switch (r.kind) {

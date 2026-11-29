@@ -372,7 +372,38 @@ export function adminRoutes(gw: Gateway) {
     return c.json({ hours, ...summariseUsage(rows), keyNames: names, providerNames });
   });
 
-  app.get('/health', (c) => c.json(gw.health.report()));
+  app.get('/health', async (c) => {
+    const snap = await gw.snapshot();
+    if (snap.settings.persistHealth) await gw.loadHealth();
+    const now = gw.now();
+    const rep = gw.health.report();
+    // Every configured upstream key, with its latest status code, used or not.
+    const keys = snap.providers.flatMap((p) =>
+      p.keys.map((k) => {
+        const h = gw.health.keyState(k.id);
+        const cooling = !!h && h.cooldownUntil > now;
+        const state = !p.enabled || !k.enabled ? 'disabled' : cooling ? 'cooling' : !h?.lastAt ? 'unused' : (h.lastStatus ?? 0) >= 400 ? 'error' : 'ok';
+        return {
+          id: k.id,
+          providerId: p.id,
+          providerName: p.name,
+          label: k.label ?? '',
+          masked: maskSecret(k.key),
+          state,
+          coolingDown: cooling,
+          cooldownRemainingMs: cooling ? h!.cooldownUntil - now : 0,
+          failures: h?.failures ?? 0,
+          lastStatus: h?.lastStatus,
+          lastAt: h?.lastAt,
+          lastOkAt: h?.lastOkAt,
+          lastErrorStatus: h?.lastErrorStatus,
+          lastError: h?.lastError,
+          lastErrorAt: h?.lastErrorAt,
+        };
+      }),
+    );
+    return c.json({ ...rep, keys, shared: !!snap.settings.persistHealth, now });
+  });
 
   /* ------------------------------- backup ------------------------------- */
 

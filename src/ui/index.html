@@ -148,9 +148,9 @@ dialog .ft{position:sticky;bottom:0;background:var(--card);padding:12px 16px;bor
 
     <!-- health -->
     <section id="tab-health" class="hidden">
-      <div class="row" style="margin-bottom:12px"><button class="btn sm" id="healthRefresh" data-t="refresh">Refresh</button><span class="muted" data-t="healthHint">Live state of this instance (isolate / process).</span></div>
+      <div class="row" style="margin-bottom:12px"><button class="btn sm" id="healthRefresh" data-t="refresh">Refresh</button><span class="muted" id="healthHint"></span></div>
+      <div class="card"><h3 data-t="upstreamKeys">Upstream keys</h3><div class="tbl" id="cooldownList"></div></div>
       <div class="card"><h3 data-t="circuits">Circuit breakers</h3><div class="tbl" id="circuitList"></div></div>
-      <div class="card"><h3 data-t="cooldowns">Key cooldowns</h3><div class="tbl" id="cooldownList"></div></div>
       <div class="card"><h3 data-t="latency">Latency</h3><div class="tbl" id="latencyList"></div></div>
     </section>
 
@@ -182,7 +182,7 @@ dialog .ft{position:sticky;bottom:0;background:var(--card);padding:12px 16px;bor
           <div><label data-t="defaultMaxTokens">Default max_tokens (Anthropic)</label><input type="number" id="sMaxTok" /></div>
           <div><label data-t="retention">Usage retention (days)</label><input type="number" id="sRet" /></div>
         </div>
-        <label class="chk" style="margin-top:12px"><input type="checkbox" id="sPersist" /> <span data-t="persistHealth">Persist circuit/cooldown state to storage (≤ 1 write/min)</span></label>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" id="sPersist" /> <span data-t="persistHealth">Share key/circuit health across instances (writes only when a state changes, ≤ 1 per 10 s)</span></label>
         <label data-t="cors">CORS allowed origins (comma separated, * = any)</label><input id="sCors" placeholder="*" />
         <div class="muted" id="corsEnv" style="font-size:12px"></div>
       </div>
@@ -237,12 +237,12 @@ const I18N = {
     addKey:'+ New client key', keysHint:'Give each agent or app its own key.', newKey:'New client key', editKey:'Edit client key',
     allowedModels:'Allowed models (comma separated, * wildcard, empty = all)', rpm:'Requests per minute', dailyRequests:'Requests per day', monthlyTokens:'Tokens per month', expiresAt:'Expires at',
     keyCreated:'Copy this key now. It will not be shown again.', copy:'Copy', copied:'Copied', created:'Created', limits:'Limits', unlimited:'unlimited',
-    circuits:'Circuit breakers', cooldowns:'Key cooldowns', latency:'Latency', healthHint:'Live state of this instance (isolate / process).', none:'Nothing to show — all healthy.',
+    circuits:'Circuit breakers', cooldowns:'Key cooldowns', latency:'Latency', healthHint:'Live state of this instance (isolate / process). Turn on shared health in Settings to see every instance.', healthHintShared:'Shared across instances: every key shows the last status code any instance received.', upstreamKeys:'Upstream keys', provider:'Provider', lastSeen:'Last answer', lastErrorCol:'Last error', unused:'not used yet', disabledSt:'disabled', errorSt:'error', okSt:'ok', ago:' ago', none:'Nothing to show — all healthy.',
     target:'Target', state:'State', failures:'Failures', remaining:'Remaining', lastError:'Last error', key:'Key', ewma:'EWMA', successes:'Successes',
     model:'Model', stream:'Stream', systemPrompt:'System prompt', message:'Message', send:'Send', stop:'Stop',
     routing:'Routing & resilience', maxHops:'Max upstream attempts per request', timeout:'Upstream timeout (ms, 0 = none)', cooldownBase:'Key cooldown base (ms)', cooldownMax:'Key cooldown max (ms)',
     cbThreshold:'Circuit: failures to open', cbOpen:'Circuit: open duration (ms)', defaultMaxTokens:'Default max_tokens (Anthropic)', retention:'Usage retention (days)',
-    persistHealth:'Persist circuit/cooldown state to storage (≤ 1 write/min)', cors:'CORS allowed origins (comma separated, * = any)', corsEnv:'Overridden by CORS_ORIGINS env: ',
+    persistHealth:'Share key/circuit health across instances (writes only when a state changes, ≤ 1 per 10 s)', cors:'CORS allowed origins (comma separated, * = any)', corsEnv:'Overridden by CORS_ORIGINS env: ',
     alerts:'Alerts', evKey:'Key failure', evCb:'Circuit open', evQuota:'Quota exceeded', testAlert:'Send test alert', alertSent:'Test alert sent',
     backup:'Backup & migration', backupHint:'Export everything (providers with full upstream keys, aliases, client keys, settings) as JSON, then import it on another deployment. Keep the file private.',
     export:'Export JSON', exportSafe:'Export without secrets', import:'Import JSON…', mergeMode:'Merge instead of replace', imported:'Imported', confirmImport:'Import this backup? Replace mode overwrites current configuration.',
@@ -265,12 +265,12 @@ const I18N = {
     addKey:'+ 新增客戶端金鑰', keysHint:'建議每個 Agent 或 App 使用獨立金鑰。', newKey:'新增客戶端金鑰', editKey:'編輯客戶端金鑰',
     allowedModels:'允許的模型(逗號分隔,可用 * 萬用字元,留空=全部)', rpm:'每分鐘請求數', dailyRequests:'每日請求數', monthlyTokens:'每月 Token 數', expiresAt:'到期時間',
     keyCreated:'請立即複製此金鑰,之後不會再顯示。', copy:'複製', copied:'已複製', created:'建立時間', limits:'限制', unlimited:'不限',
-    circuits:'熔斷器', cooldowns:'金鑰冷卻', latency:'延遲', healthHint:'此執行個體(isolate/程序)的即時狀態。', none:'沒有資料 — 一切正常。',
+    circuits:'熔斷器', cooldowns:'金鑰冷卻', latency:'延遲', healthHint:'此執行個體(isolate/程序)的即時狀態。在設定中開啟共享健康狀態,才能看到所有執行個體。', healthHintShared:'跨執行個體共享:每把金鑰顯示任一執行個體最後收到的狀態碼。', upstreamKeys:'上游金鑰', provider:'供應商', lastSeen:'最後回應', lastErrorCol:'最後錯誤', unused:'尚未使用', disabledSt:'已停用', errorSt:'錯誤', okSt:'正常', ago:'前', none:'沒有資料 — 一切正常。',
     target:'目標', state:'狀態', failures:'失敗次數', remaining:'剩餘時間', lastError:'最後錯誤', key:'金鑰', ewma:'EWMA', successes:'成功次數',
     model:'模型', stream:'串流', systemPrompt:'系統提示詞', message:'訊息', send:'送出', stop:'停止',
     routing:'路由與高可用', maxHops:'每個請求最多嘗試上游次數', timeout:'上游逾時(毫秒,0 = 不限)', cooldownBase:'金鑰冷卻基準(毫秒)', cooldownMax:'金鑰冷卻上限(毫秒)',
     cbThreshold:'熔斷:連續失敗幾次開啟', cbOpen:'熔斷:開啟時長(毫秒)', defaultMaxTokens:'預設 max_tokens(Anthropic)', retention:'用量保留天數',
-    persistHealth:'將熔斷/冷卻狀態寫入儲存(每分鐘最多 1 次)', cors:'CORS 允許來源(逗號分隔,* = 全部)', corsEnv:'已被環境變數 CORS_ORIGINS 覆寫:',
+    persistHealth:'跨執行個體共享金鑰/熔斷健康狀態(僅在狀態改變時寫入,每 10 秒最多 1 次)', cors:'CORS 允許來源(逗號分隔,* = 全部)', corsEnv:'已被環境變數 CORS_ORIGINS 覆寫:',
     alerts:'告警通知', evKey:'金鑰失效', evCb:'熔斷開啟', evQuota:'超過配額', testAlert:'發送測試告警', alertSent:'已發送測試告警',
     backup:'備份與遷移', backupHint:'將所有設定(含完整上游金鑰的供應商、別名、客戶端金鑰、設定)匯出為 JSON,再匯入到另一個部署。請妥善保管此檔案。',
     export:'匯出 JSON', exportSafe:'匯出(不含密鑰)', import:'匯入 JSON…', mergeMode:'合併而非取代', imported:'已匯入', confirmImport:'確定匯入此備份?取代模式會覆寫目前設定。',
@@ -554,9 +554,19 @@ loaders.health = async () => {
     { h: t('target'), v: (c) => esc(c.target), mono: true }, { h: t('state'), v: (c) => `<span class="pill ${stateCls[c.state]}">${c.state}</span>` },
     { h: t('failures'), v: (c) => c.failures }, { h: t('remaining'), v: (c) => (c.openRemainingMs ? fmtMs(c.openRemainingMs) : '—') }, { h: t('lastError'), v: (c) => esc((c.lastError || '').slice(0, 160)), mono: true },
   ]);
+  $('#healthHint').textContent = h.shared ? t('healthHintShared') : t('healthHint');
+  const ago = (at) => (at ? fmtMs(Math.max(0, h.now - at)) + t('ago') : '—');
+  const keyCls = { ok: 'ok', cooling: 'warn', error: 'bad', unused: '', disabled: '' };
+  const keyTxt = { ok: t('okSt'), cooling: t('cooling'), error: t('errorSt'), unused: t('unused'), disabled: t('disabledSt') };
+  const httpCls = (st) => (!st ? '' : st < 300 ? 'ok' : st === 429 ? 'warn' : 'bad');
   $('#cooldownList').innerHTML = table(h.keys, [
-    { h: t('key'), v: (k) => esc(k.id), mono: true }, { h: t('state'), v: (k) => `<span class="pill ${k.coolingDown ? 'warn' : 'ok'}">${k.coolingDown ? t('cooling') : t('available')}</span>` },
-    { h: t('failures'), v: (k) => k.failures }, { h: t('remaining'), v: (k) => fmtMs(k.cooldownRemainingMs) }, { h: 'HTTP', v: (k) => k.lastStatus ?? '' }, { h: t('lastError'), v: (k) => esc((k.lastError || '').slice(0, 160)), mono: true },
+    { h: t('provider'), v: (k) => esc(k.providerName || k.providerId) },
+    { h: t('key'), v: (k) => esc(k.label ? k.label + ' · ' + k.masked : k.masked), mono: true },
+    { h: t('state'), v: (k) => `<span class="pill ${keyCls[k.state] ?? ''}">${esc(keyTxt[k.state] ?? k.state)}</span>` + (k.coolingDown ? ' <span class="muted">' + fmtMs(k.cooldownRemainingMs) + '</span>' : '') },
+    { h: 'HTTP', v: (k) => (k.lastStatus ? `<span class="pill ${httpCls(k.lastStatus)}">${k.lastStatus}</span>` : '—') },
+    { h: t('lastSeen'), v: (k) => ago(k.lastAt) },
+    { h: t('failures'), v: (k) => k.failures },
+    { h: t('lastErrorCol'), v: (k) => (k.lastErrorStatus ? `<b>${k.lastErrorStatus}</b> · ${ago(k.lastErrorAt)}<div>${esc((k.lastError || '').slice(0, 160))}</div>` : '—'), mono: true },
   ]);
   $('#latencyList').innerHTML = table(h.latency, [
     { h: t('target'), v: (l) => esc(l.target), mono: true }, { h: t('ewma'), v: (l) => fmtMs(l.ewmaMs) }, { h: t('successes'), v: (l) => l.successes }, { h: t('failures'), v: (l) => l.failures },

@@ -97,7 +97,7 @@ export interface Settings {
   upstreamTimeoutMs: number;
   /** Keep usage buckets this many days. */
   usageRetentionDays: number;
-  /** Persist circuit/cooldown snapshot to storage (light, at most once a minute). */
+  /** Share key/circuit health across instances via storage. Writes only on state changes (≤ 1 per 10 s per instance). */
   persistHealth: boolean;
   alerts: AlertSettings;
 }
@@ -114,7 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultMaxTokens: 8192,
   upstreamTimeoutMs: 0, // 0 = no timeout
   usageRetentionDays: 90,
-  persistHealth: false,
+  persistHealth: true,
   alerts: { events: { keyFailure: true, circuitOpen: true, quota: true } },
 };
 

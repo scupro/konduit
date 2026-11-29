@@ -11,11 +11,19 @@ export interface HealthConfig {
   circuitOpenMaxMs: number;
 }
 
-interface KeyHealth {
+export interface KeyHealth {
+  /** Consecutive failures (reset by a success). */
   failures: number;
   cooldownUntil: number;
-  lastError?: string;
+  /** Status code of the most recent upstream answer with this key (200, 429, 401, ...). */
   lastStatus?: number;
+  /** When the most recent answer arrived (ms epoch). */
+  lastAt?: number;
+  lastOkAt?: number;
+  /** Most recent error: its status, message and time. Kept after recovery for context. */
+  lastErrorStatus?: number;
+  lastError?: string;
+  lastErrorAt?: number;
 }
 
 interface Circuit {
@@ -82,20 +90,52 @@ export class HealthTracker {
     if (opts.longMs != null) ms = opts.longMs;
     else if (opts.retryAfterMs != null) ms = Math.min(opts.retryAfterMs, this.cfg.cooldownMaxMs);
     else ms = Math.min(this.cfg.cooldownBaseMs * 2 ** (k.failures - 1), this.cfg.cooldownMaxMs);
-    k.cooldownUntil = this.now() + ms;
+    const now = this.now();
+    k.cooldownUntil = now + ms;
     k.lastStatus = opts.status;
+    k.lastAt = now;
+    k.lastErrorStatus = opts.status;
     k.lastError = opts.error;
+    k.lastErrorAt = now;
     this.keys.set(keyId, k);
     this.dirty = true;
     return ms;
   }
 
-  keySuccess(keyId: string) {
-    const k = this.keys.get(keyId);
-    if (k && (k.failures || k.cooldownUntil)) {
-      this.keys.delete(keyId);
-      this.dirty = true;
-    }
+  /**
+   * Record a successful answer. Only a recovery (failing -> ok) marks state dirty, so
+   * steady traffic never causes storage writes.
+   */
+  keySuccess(keyId: string, status = 200) {
+    const now = this.now();
+    const k = this.keys.get(keyId) ?? { failures: 0, cooldownUntil: 0 };
+    if (k.failures || k.cooldownUntil > now || (k.lastStatus != null && k.lastStatus >= 400)) this.dirty = true;
+    k.failures = 0;
+    k.cooldownUntil = 0;
+    k.lastStatus = status;
+    k.lastAt = now;
+    k.lastOkAt = now;
+    this.keys.set(keyId, k);
+  }
+
+  /**
+   * Record an upstream error that is not the key's fault (e.g. 400 bad request): the key is
+   * alive, so no cooldown, but its last status still shows it.
+   */
+  keyObserved(keyId: string, status: number, error?: string) {
+    const now = this.now();
+    const k = this.keys.get(keyId) ?? { failures: 0, cooldownUntil: 0 };
+    if (k.lastStatus !== status) this.dirty = true;
+    k.lastStatus = status;
+    k.lastAt = now;
+    k.lastErrorStatus = status;
+    k.lastError = error;
+    k.lastErrorAt = now;
+    this.keys.set(keyId, k);
+  }
+
+  keyState(keyId: string): KeyHealth | undefined {
+    return this.keys.get(keyId);
   }
 
   resetKey(keyId: string) {
@@ -215,12 +255,23 @@ export class HealthTracker {
     };
   }
 
+  /**
+   * Merge a stored snapshot (written by this or another instance). For each key and circuit
+   * the newer observation wins, so instances converge on the latest status codes and cooldowns.
+   */
   restore(s: HealthSnapshot | null | undefined) {
     if (!s) return;
-    const now = this.now();
-    for (const [k, v] of Object.entries(s.keys ?? {})) if (v.cooldownUntil > now) this.keys.set(k, v);
-    for (const [k, v] of Object.entries(s.circuits ?? {})) this.circuits.set(k, { ...v, probing: false });
-    for (const [k, v] of Object.entries(s.latency ?? {})) this.latency.set(k, v);
+    for (const [k, v] of Object.entries(s.keys ?? {})) {
+      const mine = this.keys.get(k);
+      const theirsAt = v.lastAt ?? v.lastErrorAt ?? 0;
+      const mineAt = mine ? mine.lastAt ?? mine.lastErrorAt ?? 0 : -1;
+      if (theirsAt > mineAt) this.keys.set(k, { ...v });
+    }
+    for (const [k, v] of Object.entries(s.circuits ?? {})) {
+      const mine = this.circuits.get(k);
+      if (!mine || (v.openedAt ?? 0) > (mine.openedAt ?? 0)) this.circuits.set(k, { ...v, probing: false });
+    }
+    for (const [k, v] of Object.entries(s.latency ?? {})) if (!this.latency.has(k)) this.latency.set(k, v);
   }
 
   /** Human-readable status for the admin UI. */
@@ -233,7 +284,11 @@ export class HealthTracker {
         coolingDown: k.cooldownUntil > now,
         cooldownRemainingMs: Math.max(0, k.cooldownUntil - now),
         lastStatus: k.lastStatus,
+        lastAt: k.lastAt,
+        lastOkAt: k.lastOkAt,
+        lastErrorStatus: k.lastErrorStatus,
         lastError: k.lastError,
+        lastErrorAt: k.lastErrorAt,
       })),
       circuits: [...this.circuits.keys()].map((t) => {
         const c = this.circuit(t);

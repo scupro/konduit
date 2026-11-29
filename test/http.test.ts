@@ -278,6 +278,31 @@ describe('/v1/chat/completions', () => {
     expect(k1.cooldownRemainingMs).toBeGreaterThan(25_000);
   });
 
+  it('health lists every upstream key with its last status code', async () => {
+    const p = provider({ id: 'a', keys: [{ id: 'k1', key: 'sk-1', enabled: true }, { id: 'k2', key: 'sk-2', enabled: true }, { id: 'k3', key: 'sk-3', enabled: false }] });
+    const s = await setup([p], {
+      'a.test': (_u, init) =>
+        (init.headers as any).authorization === 'Bearer sk-1'
+          ? new Response('slow down', { status: 429, headers: { 'retry-after': '30' } })
+          : Response.json(oaCompletion('ok')),
+    });
+    const r = await s.req('/v1/chat/completions', { json: { model: 'gpt-x', messages: [{ role: 'user', content: 'hi' }] } });
+    expect(r.status).toBe(200);
+    const h = await s.admin('/health');
+    const byId = Object.fromEntries(h.keys.map((k: any) => [k.id, k]));
+    expect(byId.k1).toMatchObject({ state: 'cooling', lastStatus: 429, lastErrorStatus: 429, providerId: 'a' });
+    expect(byId.k2).toMatchObject({ state: 'ok', lastStatus: 200, failures: 0 });
+    expect(byId.k3.state).toBe('disabled');
+    expect(byId.k1.masked).not.toContain('sk-1');
+  });
+
+  it('health records a 400 on the key without cooling it down', async () => {
+    const s = await setup([provider({ id: 'a' })], { 'a.test': () => Response.json({ error: { message: 'bad param' } }, { status: 400 }) });
+    await s.req('/v1/chat/completions', { json: { model: 'gpt-x', messages: [{ role: 'user', content: 'hi' }] } });
+    const h = await s.admin('/health');
+    expect(h.keys[0]).toMatchObject({ state: 'error', lastStatus: 400, coolingDown: false });
+  });
+
   it('forwards upstream 4xx without failover', async () => {
     const s = await setup([provider({ id: 'a' }), provider({ id: 'b' })], {
       'a.test': () => Response.json({ error: { message: 'bad param' } }, { status: 400 }),

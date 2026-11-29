@@ -79,6 +79,28 @@ describe('key cooldown & rotation', () => {
     expect(h.isKeyAvailable('k')).toBe(true);
   });
 
+  it('keeps the last status after success and merges snapshots by newest observation', () => {
+    const c = clock();
+    const a = new HealthTracker(cfg, c.now);
+    const b = new HealthTracker(cfg, c.now);
+    a.keyFailure('k', { status: 429, error: 'slow' });
+    expect(a.keyState('k')).toMatchObject({ lastStatus: 429, failures: 1 });
+    c.advance(10);
+    b.keySuccess('k', 200);
+    // a's older 429 must not overwrite b's newer 200
+    b.restore(a.snapshot());
+    expect(b.keyState('k')?.lastStatus).toBe(200);
+    expect(b.isKeyAvailable('k')).toBe(true);
+    // b's newer 200 replaces a's 429 and clears the cooldown
+    a.restore(b.snapshot());
+    expect(a.keyState('k')?.lastStatus).toBe(200);
+    expect(a.isKeyAvailable('k')).toBe(true);
+    // steady successes do not mark state dirty
+    a.dirty = false;
+    a.keySuccess('k', 200);
+    expect(a.dirty).toBe(false);
+  });
+
   it('round-robins and skips cooling/disabled keys', () => {
     const h = new HealthTracker(cfg);
     const p = provider({

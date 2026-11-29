@@ -24,6 +24,9 @@ import type { ClientKey, GatewaySnapshot, Settings, Usage, UpstreamKey } from '.
 import type { ANRequest, OAChatRequest } from './wire.js';
 import { SSE_HEADERS, hourBucket, isoUTC, jsonResponse, parseRetryAfter, sha256Hex } from './util.js';
 
+const HEALTH_SYNC_MS = 30_000;
+const HEALTH_WRITE_MS = 10_000;
+
 export interface WaitUntilCtx {
   waitUntil(p: Promise<unknown>): void;
 }
@@ -67,7 +70,7 @@ export class Gateway {
   readonly now: () => number;
   readonly random: () => number;
   private initPromise: Promise<void> | null = null;
-  private healthLoaded = false;
+  private healthLoadedAt = 0;
   private lastHealthSave = 0;
   private lastPrune = 0;
   /** Background jobs created during a request, drained into waitUntil. */
@@ -107,12 +110,28 @@ export class Gateway {
     await this.init();
     const snap = await this.config.snapshot();
     this.applySettings(snap.settings);
-    if (snap.settings.persistHealth && !this.healthLoaded) {
-      this.healthLoaded = true;
-      const raw = await this.storage.getState('health').catch(() => null);
-      if (raw) this.health.restore(JSON.parse(raw) as HealthSnapshot);
-    }
+    // Shared health: pick up status codes / cooldowns other instances saw (one read per 30 s).
+    if (snap.settings.persistHealth && this.now() - this.healthLoadedAt > HEALTH_SYNC_MS) await this.loadHealth();
     return snap;
+  }
+
+  /** Merge the stored health snapshot into this instance. */
+  async loadHealth(): Promise<void> {
+    this.healthLoadedAt = this.now();
+    const raw = await this.storage.getState('health').catch(() => null);
+    if (raw) {
+      try {
+        this.health.restore(JSON.parse(raw) as HealthSnapshot);
+      } catch {
+        /* ignore a corrupt snapshot */
+      }
+    }
+  }
+
+  /** Read-merge-write so one instance does not erase what another recorded. */
+  async saveHealth(): Promise<void> {
+    await this.loadHealth();
+    await this.storage.setState('health', JSON.stringify(this.health.snapshot()));
   }
 
   private applySettings(s: Settings) {
@@ -138,10 +157,11 @@ export class Gateway {
   afterRequest(ctx: WaitUntilCtx | undefined, snap: GatewaySnapshot) {
     if (this.usage.shouldFlush()) this.defer(ctx, this.usage.flush());
     const s = snap.settings;
-    if (s.persistHealth && this.health.dirty && this.now() - this.lastHealthSave > 60_000) {
+    // Writes happen only when a key or circuit changed state (error, recovery), at most every 10 s.
+    if (s.persistHealth && this.health.dirty && this.now() - this.lastHealthSave > HEALTH_WRITE_MS) {
       this.lastHealthSave = this.now();
       this.health.dirty = false;
-      this.defer(ctx, this.storage.setState('health', JSON.stringify(this.health.snapshot())));
+      this.defer(ctx, this.saveHealth());
     }
     if (this.now() - this.lastPrune > 6 * 3600_000) {
       this.lastPrune = this.now();
