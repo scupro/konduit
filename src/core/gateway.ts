@@ -19,7 +19,7 @@ import {
 } from './providers.js';
 import { orderCandidates, resolveModel, runWithFailover, type AttemptResult, type Candidate, type FailoverResult } from './router.js';
 import { anthropicToOpenAIRequest, openaiStreamToAnthropic, openaiToAnthropicResponse } from './convert/anthropic.js';
-import { anthropicStreamError, anthropicUsageCollector, openaiStreamError, openaiUsageCollector, tapSSE } from './stream.js';
+import { anthropicStreamError, anthropicUsageCollector, openaiStreamError, openaiUsageCollector, tapSSE, withKeepalive, earlySSE } from './stream.js';
 import type { ClientKey, GatewaySnapshot, Settings, Usage, UpstreamKey } from './types.js';
 import type { ANRequest, OAChatRequest } from './wire.js';
 import { SSE_HEADERS, hourBucket, isoUTC, jsonResponse, parseRetryAfter, sha256Hex } from './util.js';
@@ -296,6 +296,11 @@ export class Gateway {
       return apiError('openai', 400, 'invalid_request_error', '"model" and "messages" are required');
     const limited = await this.checkLimits(clientKey, body.model, 'openai', snap);
     if (limited) return limited;
+    if (body.stream) return earlySSE('openai', () => this.chatRoute(body, clientKey, snap, ctx), SSE_HEADERS);
+    return this.chatRoute(body, clientKey, snap, ctx);
+  }
+
+  private async chatRoute(body: OAChatRequest, clientKey: ClientKey, snap: GatewaySnapshot, ctx?: WaitUntilCtx): Promise<Response> {
     const t0 = this.now();
     const res = resolveModel(snap, body.model);
     const candidates = orderCandidates(res, this.health, this.random);
@@ -317,7 +322,7 @@ export class Gateway {
         this.record(ctx, clientKey, r, body.model, col.usage, completed && !col.error, t0),
       openaiStreamError);
       if (!body.stream_options?.include_usage) stream = rewriteOpenAIStream(stream, { model: body.model, includeUsage: false });
-      return new Response(stream, { status: 200, headers: { ...SSE_HEADERS, ...headers } });
+      return new Response(withKeepalive(stream), { status: 200, headers: { ...SSE_HEADERS, ...headers } });
     }
     const data = (await r.response.json()) as any;
     this.record(
@@ -345,6 +350,17 @@ export class Gateway {
       return apiError('anthropic', 400, 'invalid_request_error', '"model" and "messages" are required');
     const limited = await this.checkLimits(clientKey, body.model, 'anthropic', snap);
     if (limited) return limited;
+    if (body.stream) return earlySSE('anthropic', () => this.messagesRoute(body, clientKey, snap, reqHeaders, ctx), SSE_HEADERS);
+    return this.messagesRoute(body, clientKey, snap, reqHeaders, ctx);
+  }
+
+  private async messagesRoute(
+    body: ANRequest,
+    clientKey: ClientKey,
+    snap: GatewaySnapshot,
+    reqHeaders: Headers,
+    ctx?: WaitUntilCtx,
+  ): Promise<Response> {
     const t0 = this.now();
     const candidates = orderCandidates(resolveModel(snap, body.model), this.health, this.random);
     let oaReq: OAChatRequest | null = null;
@@ -382,7 +398,7 @@ export class Gateway {
       const stream = tapSSE(r.response.body!, col.onEvent, ({ completed }) =>
         this.record(ctx, clientKey, r, body.model, col.usage, completed && !col.error, t0),
       anthropicStreamError);
-      return new Response(stream, { status: 200, headers: { ...SSE_HEADERS, ...headers } });
+      return new Response(withKeepalive(stream), { status: 200, headers: { ...SSE_HEADERS, ...headers } });
     }
     const data = (await r.response.json()) as any;
     const u = data.usage ?? {};

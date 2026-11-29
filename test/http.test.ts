@@ -146,6 +146,24 @@ describe('/v1/chat/completions', () => {
     expect(parseSSE(text).filter((e) => e.data !== '[DONE]').map((e) => e.data.choices[0].delta.content).join('')).toBe('abc');
   });
 
+  it('streaming answers headers before any upstream responds; routing failure arrives in-band', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow = async () => {
+      await gate;
+      return new Response(JSON.stringify({ error: { message: 'model overloaded' } }), { status: 503 });
+    };
+    const s = await setup([provider({ id: 'a' })], { 'a.test': slow as any });
+    const r = await s.req('/v1/chat/completions', { json: { model: 'gpt-x', stream: true, messages: [{ role: 'user', content: 'hi' }] } });
+    expect(r.status).toBe(200); // returned while the upstream is still silent
+    expect(r.headers.get('content-type')).toContain('text/event-stream');
+    release();
+    const evs = parseSSE(await r.text());
+    const err = evs.find((e) => e.data !== '[DONE]' && e.data.error);
+    expect(err?.data.error.message).toContain('model overloaded');
+    expect(evs.at(-1)?.data).toBe('[DONE]');
+  });
+
   it('a stream that breaks mid-response ends with an in-band API error, not a dropped connection', async () => {
     const first = sse([{ id: 'x', object: 'chat.completion.chunk', model: 'up', choices: [{ index: 0, delta: { role: 'assistant', content: 'par' }, finish_reason: null }] }]);
     const broken = () => {
