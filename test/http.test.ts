@@ -118,6 +118,34 @@ describe('/v1/chat/completions', () => {
     expect(parseSSE(await r2.text()).some((e) => e.data !== '[DONE]' && e.data.usage)).toBe(true);
   });
 
+  it('provider timeout bounds time-to-headers only, never cuts a long stream', async () => {
+    const chunks = sse([
+      { id: 'x', object: 'chat.completion.chunk', model: 'up', choices: [{ index: 0, delta: { role: 'assistant', content: 'a' }, finish_reason: null }] },
+      { id: 'x', object: 'chat.completion.chunk', model: 'up', choices: [{ index: 0, delta: { content: 'b' }, finish_reason: null }] },
+      { id: 'x', object: 'chat.completion.chunk', model: 'up', choices: [{ index: 0, delta: { content: 'c' }, finish_reason: 'stop' }] },
+      '[DONE]',
+    ]).split(/(?<=\n\n)/);
+    const slowStream = (_u: URL, init: any) => {
+      const enc = new TextEncoder();
+      let i = 0;
+      const stream = new ReadableStream({
+        async pull(ctrl) {
+          if (init.signal?.aborted) return ctrl.error(init.signal.reason);
+          if (i >= chunks.length) return ctrl.close();
+          await new Promise((r) => setTimeout(r, 40));
+          if (init.signal?.aborted) return ctrl.error(init.signal.reason);
+          ctrl.enqueue(enc.encode(chunks[i++]));
+        },
+      });
+      return new Response(stream, { headers: { 'content-type': 'text/event-stream' } });
+    };
+    const s = await setup([provider({ id: 'a', timeoutMs: 60 })], { 'a.test': slowStream as any });
+    const r = await s.req('/v1/chat/completions', { json: { model: 'gpt-x', stream: true, messages: [{ role: 'user', content: 'hi' }] } });
+    const text = await r.text(); // ~160ms of streaming, well past the 60ms timeout
+    expect(text).toContain('[DONE]');
+    expect(parseSSE(text).filter((e) => e.data !== '[DONE]').map((e) => e.data.choices[0].delta.content).join('')).toBe('abc');
+  });
+
   it('routes to Anthropic with conversion (non-stream + stream)', async () => {
     const anth = provider({ id: 'claude', type: 'anthropic', baseUrl: 'https://anthropic.test', models: [{ id: 'claude-x', enabled: true }] });
     const s = await setup([anth], {
